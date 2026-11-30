@@ -1,0 +1,291 @@
+@model AirlineSystem.Models.MemberRewardsVM
+@{
+    ViewBag.Title = "Rewards & Vouchers";
+}
+
+<div style="max-width: 1040px; margin: 30px auto; font-family: 'Roboto', sans-serif; padding: 0 15px;">
+    <!-- Flash Messages -->
+    @if (TempData["Info"] != null)
+    {
+        <div style="background: #f0fdf4; border: 1px solid #86efac; color: #166534; padding: 14px 20px; border-radius: 10px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 15px;">
+            <span style="font-size: 20px;">✅</span>
+            <span>@TempData["Info"]</span>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px 20px; border-radius: 10px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 15px;">
+            <span style="font-size: 20px;">⚠️</span>
+            <span>@TempData["Error"]</span>
+        </div>
+    }
+
+    <!-- Points Summary Hero Card -->
+    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px 32px; box-shadow: 0 4px 16px rgba(0,0,0,0.04); margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;">
+        <div>
+            <div style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #3a8ef6; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
+                <span>🌟</span> DreaméJet Member Rewards
+            </div>
+            <h1 style="margin: 0 0 8px; font-size: 26px; font-weight: 800; color: #1e293b;">
+                Welcome back, @Model.Member.Name!
+            </h1>
+            <p style="margin: 0; color: #64748b; font-size: 15px; max-width: 520px; line-height: 1.5;">
+                Earn <strong>1 Reward Point</strong> for every <strong>RM 1 paid</strong> on flight bookings. Exchange your points for flight discount vouchers below.
+            </p>
+        </div>
+
+        <!-- Points Balance Box -->
+        <div style="background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px; padding: 20px 28px; text-align: center; min-width: 220px;">
+            <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.7px; display: block; margin-bottom: 4px;">
+                Available Points
+            </span>
+            <div style="font-size: 38px; font-weight: 800; background: linear-gradient(135deg, #3a8ef6 0%, #ff6b9d 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.1;">
+                @Model.CurrentPoints.ToString("N0")
+            </div>
+            <span style="font-size: 13px; color: #3a8ef6; font-weight: 600; margin-top: 4px; display: inline-block;">
+                🌟 Reward Points
+            </span>
+        </div>
+    </div>
+
+    <!-- Section: Voucher Exchange Tiers -->
+    <div style="margin-bottom: 40px;">
+        <div style="margin-bottom: 20px;">
+            <h2 style="margin: 0 0 6px; font-size: 22px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                <span>🎁</span> Exchange Points for Vouchers
+            </h2>
+            <p style="margin: 0; color: #64748b; font-size: 14px;">
+                Choose a voucher tier. Points are deducted when you exchange them, and the voucher code will appear below.
+            </p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px;">
+            <!-- Tier 1: 500 pts = RM 25 -->
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 26px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: transform 0.15s ease;">
+                <div>
+                    <div style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                        Standard Tier
+                    </div>
+                    <div style="font-size: 32px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">
+                        RM 25 <span style="font-size: 16px; font-weight: 600; color: #64748b;">Voucher</span>
+                    </div>
+                    <div style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #3a8ef6; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 16px;">
+                        🌟 500 Reward Points
+                    </div>
+                    <p style="color: #64748b; font-size: 13px; margin: 0 0 20px; line-height: 1.5;">
+                        Get RM 25 discount on any flight booking.
+                    </p>
+                </div>
+
+                <form method="post" action="/Member/ExchangeVoucher" onsubmit="return confirm('Confirm exchange 500 points for a RM 25 voucher?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="pointsCost" value="500" />
+                    @if (Model.CurrentPoints >= 500)
+                    {
+                        <button type="submit" style="width: 100%; background: #3a8ef6; color: #ffffff; border: none; padding: 12px 18px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: background 0.15s ease;">
+                            Redeem for 500 Pts
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" disabled style="width: 100%; background: #e2e8f0; color: #94a3b8; border: none; padding: 12px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: not-allowed;">
+                            Need @((500 - Model.CurrentPoints)) More Pts
+                        </button>
+                    }
+                </form>
+            </div>
+
+            <!-- Tier 2: 1000 pts = RM 50 (POPULAR) -->
+            <div style="background: #ffffff; border: 2px solid #3a8ef6; border-radius: 14px; padding: 26px 24px; box-shadow: 0 4px 16px rgba(58,142,246,0.12); display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+                <div style="position: absolute; top: -12px; right: 20px; background: #ff6b9d; color: #ffffff; font-size: 11px; font-weight: 800; padding: 3px 12px; border-radius: 12px; text-transform: uppercase; letter-spacing: 0.5px;">
+                    Most Popular
+                </div>
+
+                <div>
+                    <div style="font-size: 12px; font-weight: 700; color: #3a8ef6; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                        Value Tier
+                    </div>
+                    <div style="font-size: 32px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">
+                        RM 50 <span style="font-size: 16px; font-weight: 600; color: #64748b;">Voucher</span>
+                    </div>
+                    <div style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #3a8ef6; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 16px;">
+                        🌟 1,000 Reward Points
+                    </div>
+                    <p style="color: #64748b; font-size: 13px; margin: 0 0 20px; line-height: 1.5;">
+                        Get RM 50 discount on any flight booking. Best redemption value!
+                    </p>
+                </div>
+
+                <form method="post" action="/Member/ExchangeVoucher" onsubmit="return confirm('Confirm exchange 1,000 points for a RM 50 voucher?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="pointsCost" value="1000" />
+                    @if (Model.CurrentPoints >= 1000)
+                    {
+                        <button type="submit" style="width: 100%; background: #3a8ef6; color: #ffffff; border: none; padding: 12px 18px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: background 0.15s ease;">
+                            Redeem for 1,000 Pts
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" disabled style="width: 100%; background: #e2e8f0; color: #94a3b8; border: none; padding: 12px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: not-allowed;">
+                            Need @((1000 - Model.CurrentPoints)) More Pts
+                        </button>
+                    }
+                </form>
+            </div>
+
+            <!-- Tier 3: 1500 pts = RM 75 -->
+            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 26px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); display: flex; flex-direction: column; justify-content: space-between; position: relative;">
+                <div>
+                    <div style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                        Premium Tier
+                    </div>
+                    <div style="font-size: 32px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">
+                        RM 75 <span style="font-size: 16px; font-weight: 600; color: #64748b;">Voucher</span>
+                    </div>
+                    <div style="display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #3a8ef6; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 16px;">
+                        🌟 1,500 Reward Points
+                    </div>
+                    <p style="color: #64748b; font-size: 13px; margin: 0 0 20px; line-height: 1.5;">
+                        Get RM 75 maximum discount on any flight booking.
+                    </p>
+                </div>
+
+                <form method="post" action="/Member/ExchangeVoucher" onsubmit="return confirm('Confirm exchange 1,500 points for a RM 75 voucher?');">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="pointsCost" value="1500" />
+                    @if (Model.CurrentPoints >= 1500)
+                    {
+                        <button type="submit" style="width: 100%; background: #3a8ef6; color: #ffffff; border: none; padding: 12px 18px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: background 0.15s ease;">
+                            Redeem for 1,500 Pts
+                        </button>
+                    }
+                    else
+                    {
+                        <button type="button" disabled style="width: 100%; background: #e2e8f0; color: #94a3b8; border: none; padding: 12px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: not-allowed;">
+                            Need @((1500 - Model.CurrentPoints)) More Pts
+                        </button>
+                    }
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: My Vouchers -->
+    <div style="margin-bottom: 40px;">
+        <div style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <h2 style="margin: 0; font-size: 22px; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 8px;">
+                <span>🎟️</span> My Vouchers (@Model.ActiveVouchers.Count Active)
+            </h2>
+            <a href="/" style="background: #3a8ef6; color: #ffffff; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                <span>✈️</span> Book Flight Now
+            </a>
+        </div>
+
+        @if (Model.ActiveVouchers.Count == 0)
+        {
+            <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 36px 20px; text-align: center; color: #64748b;">
+                <div style="font-size: 40px; margin-bottom: 8px;">🎫</div>
+                <strong style="font-size: 16px; color: #1e293b; display: block; margin-bottom: 6px;">No Active Vouchers Yet</strong>
+                <p style="margin: 0 0 16px; font-size: 14px; max-width: 440px; margin-left: auto; margin-right: auto;">
+                    You do not have any active vouchers. Earn points by booking flights or exchange your available points above!
+                </p>
+            </div>
+        }
+        else
+        {
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px;">
+                @foreach (var v in Model.ActiveVouchers)
+                {
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 6px solid #3a8ef6; border-radius: 12px; padding: 20px 22px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                                <div>
+                                    <span style="font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase;">Discount Value</span>
+                                    <div style="font-size: 26px; font-weight: 800; color: #1e293b;">
+                                        RM @v.DiscountAmount.ToString("N2")
+                                    </div>
+                                </div>
+                                <span style="background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px; text-transform: uppercase;">
+                                    ● Active
+                                </span>
+                            </div>
+
+                            <!-- Voucher Code Display with Copy Button -->
+                            <div style="background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <span style="font-size: 11px; color: #64748b; display: block; font-weight: 600;">VOUCHER CODE</span>
+                                    <code id="code-@v.VoucherId" style="font-size: 16px; font-weight: 800; color: #3a8ef6; letter-spacing: 1px;">@v.Code</code>
+                                </div>
+                                <button type="button" onclick="copyCode('@v.Code', this)" style="background: #ffffff; border: 1px solid #cbd5e1; color: #3a8ef6; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s ease;">
+                                    📋 Copy
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style="font-size: 12px; color: #94a3b8; border-top: 1px solid #f1f5f9; padding-top: 10px; display: flex; justify-content: space-between;">
+                            <span>Exchanged with @v.PointsCost pts</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <!-- Used Vouchers History -->
+        @if (Model.UsedVouchers.Count > 0)
+        {
+            <div style="margin-top: 30px;">
+                <details style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 20px;">
+                    <summary style="font-size: 14px; font-weight: 700; color: #64748b; cursor: pointer; user-select: none;">
+                        📜 View Used Vouchers (@Model.UsedVouchers.Count)
+                    </summary>
+                    <div style="margin-top: 16px; overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                            <thead>
+                                <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; color: #64748b; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px;">
+                                    <th style="padding: 8px 12px; text-align: left;">Code</th>
+                                    <th style="padding: 8px 12px; text-align: left;">Discount</th>
+                                    <th style="padding: 8px 12px; text-align: left;">Cost</th>
+                                    <th style="padding: 8px 12px; text-align: left;">Status</th>
+                                    <th style="padding: 8px 12px; text-align: right;">Used Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var uv in Model.UsedVouchers)
+                                {
+                                    <tr style="border-bottom: 1px solid #f1f5f9; color: #64748b;">
+                                        <td style="padding: 10px 12px; font-weight: 600; font-family: monospace;">@uv.Code</td>
+                                        <td style="padding: 10px 12px;">RM @uv.DiscountAmount.ToString("N2")</td>
+                                        <td style="padding: 10px 12px;">@uv.PointsCost pts</td>
+                                        <td style="padding: 10px 12px;">
+                                            <span style="background: #e2e8f0; color: #475569; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;">Used</span>
+                                        </td>
+                                        <td style="padding: 10px 12px; text-align: right;">@(uv.UsedDate?.ToString("dd MMM yyyy") ?? "-")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </div>
+        }
+    </div>
+</div>
+
+<script>
+    function copyCode(code, btn) {
+        navigator.clipboard.writeText(code).then(() => {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = "✅ Copied!";
+            btn.style.background = "#eff6ff";
+            btn.style.borderColor = "#3a8ef6";
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = "#ffffff";
+                btn.style.borderColor = "#cbd5e1";
+            }, 2000);
+        }).catch(err => {
+            alert("Voucher Code: " + code);
+        });
+    }
+</script>

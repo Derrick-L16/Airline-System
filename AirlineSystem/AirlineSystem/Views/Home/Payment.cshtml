@@ -3,63 +3,51 @@
     ViewBag.Title = "Payment - Stripe Checkout";
 }
 
-<div class="payment-container" style="max-width: 860px; margin: 30px auto; background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1.2fr;">
+<div class="payment-container" style="max-width: 880px; margin: 30px auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 35px rgba(106, 168, 249, 0.1); display: grid; grid-template-columns: 1fr 1.25fr; font-family: 'Roboto', sans-serif;">
     <!-- Left Column: Order Summary -->
-    <div style="background: #f7f9fa; padding: 35px 30px; border-right: 1px solid #e5e5e5; display: flex; flex-direction: column; justify-content: space-between;">
+    <div style="background: linear-gradient(180deg, #f4f8fe 0%, #fdf5f8 100%); padding: 35px 30px; border-right: 1px solid #eef2f7; display: flex; flex-direction: column; justify-content: space-between;">
         <div>
-            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 25px;">
-                <span style="font-size: 24px;">✈️</span>
-                <strong style="font-size: 20px; color: #2b3a4a;">DreaméJet</strong>
+            <div style="margin-bottom: 25px;">
+                <img src="/images/dreamejet-logo.png" alt="DreaméJet" style="height: 38px; width: auto; object-fit: contain; display: block;" />
             </div>
 
-            <div style="font-size: 13px; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">Amount to Pay</div>
-            <div style="font-size: 34px; font-weight: bold; color: #111; margin: 6px 0 25px;">
-                RM @Model.GrandTotal.ToString("N2")
+            <div style="font-size: 12px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">Amount to Pay</div>
+            <div style="font-size: 34px; font-weight: 800; margin: 6px 0 25px; background: linear-gradient(135deg, #3a8ef6 0%, #ff6b9d 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                <span id="amountToPay">RM @Model.GrandTotal.ToString("N2")</span>
             </div>
 
-            <div style="border-top: 1px solid #e5e5e5; padding-top: 20px;">
-                <div style="font-size: 14px; font-weight: bold; color: #333; margin-bottom: 8px;">Flight Summary</div>
-                <div style="font-size: 14px; color: #555;">@Model.CompanyName &middot; @Model.FlightNumber</div>
-                <div style="font-size: 13px; color: #777; margin-top: 4px;">@Model.RouteSummary</div>
-                <div style="font-size: 13px; color: #007bff; margin-top: 4px;">@Model.DepartureTime.ToString("dd MMM yyyy, h:mm tt")</div>
+            <div style="background: rgba(255, 255, 255, 0.7); border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;">
+                <div style="font-size: 13px; font-weight: 700; color: #1e293b; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span>🎫</span> Flight Summary
+                </div>
+                <div style="font-size: 14px; font-weight: 600; color: #334155;">@Model.CompanyName &middot; @Model.FlightNumber</div>
+                <div style="font-size: 13px; color: #64748b; margin-top: 4px;">@Model.RouteSummary</div>
+                <div style="font-size: 13px; color: #3a8ef6; font-weight: 600; margin-top: 4px;">
+                    🗓️ @Model.DepartureTime.ToString("dd MMM yyyy, h:mm tt")
+                </div>
             </div>
 
-            <div style="border-top: 1px solid #e5e5e5; padding-top: 15px; margin-top: 15px; font-size: 13px; color: #555;">
+            <div style="background: rgba(255, 255, 255, 0.7); border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; font-size: 13px; color: #475569;">
                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                     <span>Tickets (@Model.Pax pax):</span>
-                    <strong>RM @Model.TotalFlightFare.ToString("N2")</strong>
+                    <strong style="color: #1e293b;">RM @Model.TotalFlightFare.ToString("N2")</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span>Meal Selection:</span>
-                    <span>@Model.SelectedMealName</span>
+                    <span>Meal Add-on:</span>
+                    <span style="color: #ff6b9d; font-weight: 600;">@Model.SelectedMealName</span>
                 </div>
                 <div style="display: flex; justify-content: space-between;">
-                    <span>Meal Add-on total:</span>
-                    <strong>RM @Model.TotalMealFare.ToString("N2")</strong>
+                    <span>Meal total:</span>
+                    <strong style="color: #1e293b;">RM @Model.TotalMealFare.ToString("N2")</strong>
                 </div>
             </div>
-        </div>
-
-        <div style="font-size: 12px; color: #999; margin-top: 25px; display: flex; align-items: center; gap: 6px;">
-            <span>🔒 Encrypted 256-bit SSL connection</span>
         </div>
     </div>
 
-    <!-- Right Column: Stripe Payment Form -->
+    <!-- Right Column: Payment Form -->
     <div style="padding: 35px 35px; background: #fff;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <div style="font-size: 18px; font-weight: 700; color: #333;">Pay with card</div>
-            <span style="background: #ffecb3; color: #ff8f00; font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">
-                Stripe Test Mode
-            </span>
-        </div>
-
-        <!-- Stripe Mock Card Pill Helper -->
-        <div style="background: #eef2ff; border: 1px dashed #635bff; padding: 10px 14px; border-radius: 6px; font-size: 12px; color: #4f46e5; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
-            <span>💡 Test Card: <strong>4242 4242 4242 4242</strong></span>
-            <button type="button" id="fillTestCardBtn" style="background: #635bff; color: #fff; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer;">
-                Auto-fill
-            </button>
+        <div style="margin-bottom: 25px;">
+            <div style="font-size: 20px; font-weight: 700; color: #1e293b;">Pay with card</div>
         </div>
 
         <form asp-action="ProcessPayment" method="post" id="stripePaymentForm">
@@ -69,13 +57,24 @@
             <input type="hidden" name="selectedSeatIds" value="@Model.SelectedSeatIds" />
             <input type="hidden" name="selectedMealId" value="@(Model.SelectedMealId ?? 0)" />
             <input type="hidden" name="grandTotal" value="@Model.GrandTotal" />
+            <div style="margin-bottom: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px;">
+                <label for="voucherId" style="display:block; font-size:13px; font-weight:700; color:#334155; margin-bottom:7px;">🎟️ Apply a voucher</label>
+                <select id="voucherId" name="voucherId" style="width:100%; box-sizing:border-box; padding:10px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#334155;">
+                    <option value="" data-discount="0">No voucher</option>
+                    @foreach (var voucher in Model.AvailableVouchers)
+                    {
+                        <option value="@voucher.VoucherId" data-discount="@voucher.DiscountAmount">@voucher.Code — RM @voucher.DiscountAmount.ToString("N2") off</option>
+                    }
+                </select>
+                <small style="display:block; color:#64748b; margin-top:6px;">Voucher value cannot reduce the total below RM 0. Reward points are earned on the amount paid.</small>
+            </div>
 
             <!-- Card Number -->
             <div style="margin-bottom: 16px;">
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px;">Card Number</label>
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Card Number</label>
                 <div style="position: relative;">
-                    <input type="text" id="cardNumber" required placeholder="4242 4242 4242 4242" maxlength="19" value="4242 4242 4242 4242"
-                           style="width: 100%; box-sizing: border-box; padding: 11px 40px 11px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; font-family: monospace; outline: none;" />
+                    <input type="text" id="cardNumber" required placeholder="1234 5678 9012 3456" maxlength="19"
+                           style="width: 100%; box-sizing: border-box; padding: 11px 40px 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; font-family: monospace; outline: none; transition: all 0.2s ease;" />
                     <span style="position: absolute; right: 12px; top: 11px; font-size: 18px;">💳</span>
                 </div>
             </div>
@@ -83,39 +82,36 @@
             <!-- Expiry & CVC Grid -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                 <div>
-                    <label style="display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px;">Expiration</label>
-                    <input type="text" id="cardExpiry" required placeholder="MM / YY" maxlength="5" value="12/28"
-                           style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none;" />
+                    <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Expiration</label>
+                    <input type="text" id="cardExpiry" required placeholder="MM / YY" maxlength="5"
+                           style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; transition: all 0.2s ease;" />
                 </div>
                 <div>
-                    <label style="display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px;">CVC</label>
-                    <input type="text" id="cardCvc" required placeholder="123" maxlength="4" value="123"
-                           style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none;" />
+                    <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">CVV / CVC</label>
+                    <input type="password" id="cardCvc" required placeholder="•••" maxlength="4" autocomplete="off"
+                           style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; letter-spacing: 2px; outline: none; transition: all 0.2s ease;" />
                 </div>
             </div>
 
             <!-- Cardholder Name -->
-            <div style="margin-bottom: 22px;">
-                <label style="display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px;">Cardholder Name</label>
-                <input type="text" id="cardholderName" required placeholder="Full Name on Card" value="@(User.Identity?.Name ?? "Cardholder")"
-                       style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; outline: none;" />
+            <div style="margin-bottom: 24px;">
+                <label style="display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px;">Cardholder Name</label>
+                <input type="text" id="cardholderName" required placeholder="Full Name on Card" value="@(User.Identity?.Name ?? "")"
+                       style="width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; transition: all 0.2s ease;" />
             </div>
 
-            <!-- Pay Button -->
+            <!-- Pay Button (Bright Solid Brand Blue) -->
             <button type="submit" id="paySubmitBtn"
-                    style="width: 100%; background: #635bff; color: #fff; border: none; padding: 14px 20px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px;">
+                    style="width: 100%; background: #3a8ef6; color: #fff; border: none; padding: 14px 20px; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; transition: background 0.15s ease; display: flex; justify-content: center; align-items: center; gap: 8px; box-shadow: 0 2px 8px rgba(58,142,246,0.3);">
                 <span>🔒 Pay RM @Model.GrandTotal.ToString("N2")</span>
             </button>
 
             <!-- Loading Spinner (hidden initially) -->
-            <div id="paymentProcessing" style="display: none; text-align: center; margin-top: 15px; color: #635bff; font-weight: bold;">
-                <span style="display: inline-block; animation: spin 1s linear infinite; font-size: 18px;">⏳</span> Authorizing Stripe payment...
+            <div id="paymentProcessing" style="display: none; text-align: center; margin-top: 15px; color: #3a8ef6; font-weight: 600;">
+                <span style="display: inline-block; animation: spin 1s linear infinite; font-size: 18px;">⏳</span> Authorizing payment...
             </div>
         </form>
-
-        <div style="text-align: center; margin-top: 20px; font-size: 12px; color: #aaa;">
-            Powered by <strong>stripe</strong>
-        </div>
+    </div>
     </div>
 </div>
 
@@ -125,28 +121,59 @@
         100% { transform: rotate(360deg); }
     }
     input:focus {
-        border-color: #635bff !important;
-        box-shadow: 0 0 0 2px rgba(99,91,255,0.15);
+        border-color: #6aa8f9 !important;
+        box-shadow: 0 0 0 3px rgba(106, 168, 249, 0.2) !important;
     }
     #paySubmitBtn:hover {
-        background: #4f46e5 !important;
+        background: #237be6 !important;
+        box-shadow: 0 4px 12px rgba(35, 123, 230, 0.35) !important;
+    }
+    #paySubmitBtn:active {
+        transform: translateY(0);
     }
 </style>
 
 @section foot {
     <script>
-        const fillBtn = document.getElementById('fillTestCardBtn');
         const cardNum = document.getElementById('cardNumber');
         const cardExp = document.getElementById('cardExpiry');
         const cardCvc = document.getElementById('cardCvc');
         const payForm = document.getElementById('stripePaymentForm');
         const payBtn = document.getElementById('paySubmitBtn');
         const processing = document.getElementById('paymentProcessing');
+        const voucherSelect = document.getElementById('voucherId');
+        const originalAmount = @Model.GrandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const amountLabel = document.getElementById('amountToPay');
+        const payButtonLabel = payBtn.querySelector('span');
 
-        fillBtn.addEventListener('click', function() {
-            cardNum.value = '4242 4242 4242 4242';
-            cardExp.value = '12/28';
-            cardCvc.value = '123';
+        function updateVoucherTotal() {
+            const discount = Number(voucherSelect.selectedOptions[0]?.dataset.discount || 0);
+            const total = Math.max(0, originalAmount - discount);
+            amountLabel.textContent = 'RM ' + total.toFixed(2);
+            payButtonLabel.textContent = '🔒 Pay RM ' + total.toFixed(2);
+        }
+        voucherSelect.addEventListener('change', updateVoucherTotal);
+
+        // Format Card Number with spaces every 4 digits
+        cardNum.addEventListener('input', function(e) {
+            let val = e.target.value.replace(/\D/g, '').substring(0, 16);
+            let formatted = val.match(/.{1,4}/g)?.join(' ') || val;
+            e.target.value = formatted;
+        });
+
+        // Format Expiration Date (MM/YY)
+        cardExp.addEventListener('input', function(e) {
+            let val = e.target.value.replace(/\D/g, '').substring(0, 4);
+            if (val.length >= 3) {
+                e.target.value = val.substring(0, 2) + '/' + val.substring(2);
+            } else {
+                e.target.value = val;
+            }
+        });
+
+        // Restrict CVC to numbers only
+        cardCvc.addEventListener('input', function(e) {
+            e.target.value = e.target.value.replace(/\D/g, '').substring(0, 4);
         });
 
         payForm.addEventListener('submit', function(e) {

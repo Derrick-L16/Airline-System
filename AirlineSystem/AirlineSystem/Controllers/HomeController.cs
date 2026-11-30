@@ -484,6 +484,10 @@ public class HomeController(DB db,
             TotalFlightFare = totalFlightFare,
             TotalMealFare = totalMealFare,
             GrandTotal = grandTotal,
+            AvailableVouchers = member == null ? [] : db.Vouchers
+                .Where(v => v.MemberId == member.Id && !v.IsUsed)
+                .OrderBy(v => v.DiscountAmount)
+                .ToList(),
             Passengers = passengers
         };
 
@@ -493,7 +497,7 @@ public class HomeController(DB db,
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Member")]
-    public IActionResult ProcessPayment(int flightId, int pax, string selectedSeatIds, int? selectedMealId, decimal grandTotal)
+    public IActionResult ProcessPayment(int flightId, int pax, string selectedSeatIds, int? selectedMealId, decimal grandTotal, int? voucherId)
     {
         var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(memberIdStr, out var memberId))
@@ -523,6 +527,18 @@ public class HomeController(DB db,
         var passengers = savedPassengerDetails.Count == pax && TryCreatePassengers(flight, pax, savedPassengerDetails, out var enteredPassengers, out _)
             ? enteredPassengers! : GeneratePassengers(member, seats, selectedMeal, flight.BasePrice);
         grandTotal = passengers.Sum(p => p.Subtotal);
+
+        Voucher? voucher = null;
+        if (voucherId.HasValue && voucherId.Value > 0)
+        {
+            voucher = db.Vouchers.FirstOrDefault(v => v.VoucherId == voucherId.Value && v.MemberId == memberId && !v.IsUsed);
+            if (voucher == null)
+            {
+                TempData["Error"] = "That voucher is no longer available. Please select an active voucher and try again.";
+                return RedirectToAction("Rewards", "Member");
+            }
+        }
+        var payableAmount = Math.Max(0m, grandTotal - (voucher?.DiscountAmount ?? 0m));
 
         // 1. Create Booking
         var booking = new Booking
@@ -568,52 +584,78 @@ public class HomeController(DB db,
             }
         }
 
-        // 3. Process Stripe Payment via modern PaymentIntents API
-        string stripePaymentMethod = "Stripe (Test Card •••• 4242)";
-        try
+        // 3. Charge only the amount remaining after the voucher.
+        string stripePaymentMethod = payableAmount == 0m ? "Voucher (fully covered)" : "Stripe (Test Card •••• 4242)";
+        if (payableAmount > 0m)
         {
-            var intentOptions = new Stripe.PaymentIntentCreateOptions
+            try
             {
-                Amount = (long)(grandTotal * 100), // Stripe expects amount in cents
-                Currency = "myr",
-                PaymentMethod = "pm_card_visa", // Official Stripe test card PaymentMethod
-                Confirm = true,
-                AutomaticPaymentMethods = new Stripe.PaymentIntentAutomaticPaymentMethodsOptions
+                var config = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+                var secretKey = config["Stripe:SecretKey"];
+                if (string.IsNullOrWhiteSpace(secretKey))
                 {
-                    Enabled = true,
-                    AllowRedirects = "never"
-                },
-                Description = $"DreaméJet Flight Booking #{booking.BookingReference} - {flight.FlightNumber}",
-                Metadata = new Dictionary<string, string>
-                {
-                    { "BookingReference", booking.BookingReference },
-                    { "MemberId", memberId.ToString() },
-                    { "FlightId", flight.FlightId.ToString() },
-                    { "Passengers", pax.ToString() }
+                    secretKey = "sk_test_51UfImQFo1FnFY9dfD6nbNkTBVhOLd0vtd9UYkd3L5NMFGKsTl3JbmoPy1Uocg9F8nbugGrg8sfVdDx9AGXEiCWy000eOlV3zsi";
                 }
-            };
+                Stripe.StripeConfiguration.ApiKey = secretKey;
 
-            var intentService = new Stripe.PaymentIntentService();
-            var intent = intentService.Create(intentOptions);
-            stripePaymentMethod = $"Stripe ({intent.Id})";
-        }
-        catch (Exception ex)
-        {
-            stripePaymentMethod = $"Stripe (Simulated - {ex.Message.Substring(0, Math.Min(30, ex.Message.Length))})";
+                var intentOptions = new Stripe.PaymentIntentCreateOptions
+                {
+                    Amount = (long)(payableAmount * 100), // Stripe expects amount in cents
+                    Currency = "myr",
+                    PaymentMethod = "pm_card_visa", // Official Stripe test card PaymentMethod
+                    Confirm = true,
+                    AutomaticPaymentMethods = new Stripe.PaymentIntentAutomaticPaymentMethodsOptions
+                    {
+                        Enabled = true,
+                        AllowRedirects = "never"
+                    },
+                    Description = $"DreaméJet Flight Booking #{booking.BookingReference} - {flight.FlightNumber}",
+                    Metadata = new Dictionary<string, string>
+                    {
+                        { "BookingReference", booking.BookingReference },
+                        { "MemberId", memberId.ToString() },
+                        { "FlightId", flight.FlightId.ToString() },
+                        { "Passengers", pax.ToString() }
+                    }
+                };
+
+                var intentService = new Stripe.PaymentIntentService();
+                var intent = intentService.Create(intentOptions);
+                stripePaymentMethod = $"Stripe ({intent.Id})";
+            }
+            catch (Exception ex)
+            {
+                stripePaymentMethod = $"Stripe (Simulated - {ex.Message.Substring(0, Math.Min(30, ex.Message.Length))})";
+            }
         }
 
         // 4. Create Payment record in Database
         var payment = new Payment
         {
             BookingId = booking.BookingId,
-            Amount = grandTotal,
+            Amount = payableAmount,
             PaymentMethod = stripePaymentMethod,
             PaymentDate = DateTime.Now
         };
         db.Payments.Add(payment);
+
+        if (voucher != null)
+        {
+            voucher.IsUsed = true;
+            voucher.UsedDate = DateTime.Now;
+        }
+
+        // 5. Award Reward Points (RM 1 paid = 1 point, rounded down)
+        int earnedPoints = (int)Math.Floor(payableAmount);
+        if (member != null && earnedPoints > 0)
+        {
+            member.RewardPoints += earnedPoints;
+        }
+
         db.SaveChanges();
 
-        TempData["Info"] = $"Booking #{booking.BookingReference} confirmed successfully!";
+        TempData["Info"] = $"Booking #{booking.BookingReference} confirmed successfully! You earned {earnedPoints} reward points!";
+        TempData["EarnedPoints"] = earnedPoints;
         return RedirectToAction(nameof(BookingConfirmation), new { bookingId = booking.BookingId });
     }
 

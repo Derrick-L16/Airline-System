@@ -13,23 +13,109 @@ body {
     grid: auto auto 1fr auto / auto;
 }
 
-header, 
 footer {
     background: #ccc;
     padding: 10px 50px;
 }
 
-header {
+/* App Header ----------------------------------------------------------------- */
+
+header,
+header.app-header {
+    background: #ffffff;
+    padding: 16px 50px;
     display: flex;
+    gap: 20px;
+    align-items: center;
+    border-bottom: 2px solid #f2f4f8;
+    box-shadow: 0 4px 20px rgba(106, 168, 249, 0.09);
+    position: relative;
+}
+
+header::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #6aa8f9 0%, #fca2be 100%);
+}
+
+.header-logo-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    flex: 1;
+}
+
+.header-logo-img {
+    height: 62px;
+    max-height: 62px;
+    width: auto;
+    object-fit: contain;
+    transition: transform 0.2s ease;
+}
+
+.header-logo-link:hover .header-logo-img {
+    transform: scale(1.02);
+}
+
+.header-user-info {
+    display: flex;
+    align-items: center;
     gap: 10px;
+    font-size: 15px;
+    color: #334155;
+    background: #f8fafc;
+    padding: 8px 18px;
+    border-radius: 24px;
+    border: 1px solid #e2e8f0;
+}
+
+.header-user-name {
+    font-weight: 600;
+}
+
+.header-role-badge {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 12px;
+    letter-spacing: 0.5px;
+}
+
+.header-role-badge.badge-admin {
+    background: #eef5ff;
+    color: #3b82f6;
+    border: 1px solid #bfdbfe;
+}
+
+.header-role-badge.badge-member {
+    background: #fff0f5;
+    color: #e11d48;
+    border: 1px solid #fecdd3;
+}
+
+.header-avatar-link {
+    display: inline-flex;
     align-items: center;
 }
 
-header h1 {
-    flex: 1;
-    margin: 0;
-    padding-left: 40px;
-    background: url(/images/favicon.png) no-repeat left / 32px;
+.header-avatar-img {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fca2be;
+    box-shadow: 0 2px 8px rgba(252, 162, 190, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.header-avatar-link:hover .header-avatar-img {
+    transform: scale(1.06);
+    box-shadow: 0 4px 10px rgba(106, 168, 249, 0.4);
 }
 
 header a {
@@ -37,29 +123,45 @@ header a {
     text-decoration: none;
 }
 
-header img {
-    width: 36px;
-    height: 36px;
-    border: 1px solid #999;
-    border-radius: 5px;
-}
-
 nav {
-    background: #999;
-    padding: 0 50px;
+    background: #ffffff;
+    padding: 8px 50px;
     display: flex;
+    align-items: center;
+    gap: 0;
+    border-bottom: 1px solid #dbe4f0;
 }
 
 nav a {
-    background: #666;
-    color: #fff;
+    position: relative;
+    background: transparent;
+    color: #334155;
     text-decoration: none;
-    padding: 5px 10px;
+    padding: 9px 14px;
+    font-weight: 600;
+    font-size: 14px;
     white-space: nowrap;
+    transition: color 0.15s ease, background 0.15s ease;
+}
+
+nav a.nav-tab + a.nav-tab::before {
+    content: "|";
+    position: absolute;
+    left: -2px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #cbd5e1;
+    font-weight: 400;
 }
 
 nav a:hover {
-    background: #333;
+    background: #fff8fb;
+    color: #be185d;
+}
+
+nav a.active {
+    color: #be185d;
+    box-shadow: inset 0 -2px #ec4899;
 }
 
 nav b {
@@ -69,6 +171,26 @@ nav b {
 
 nav div {
     flex: 1;
+}
+
+@media (max-width: 720px) {
+    header,
+    header.app-header {
+        padding: 12px 18px;
+    }
+
+    .header-logo-img {
+        height: 48px;
+    }
+
+    nav {
+        padding: 8px 14px;
+        overflow-x: auto;
+    }
+
+    nav a {
+        padding: 9px 11px;
+    }
 }
 
 main {

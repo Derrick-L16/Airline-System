@@ -72,6 +72,12 @@ public class DB(DbContextOptions options) : DbContext(options)
             .WithMany()
             .HasForeignKey(cm => cm.MemberId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Voucher>()
+            .HasOne(v => v.Member)
+            .WithMany(m => m.Vouchers)
+            .HasForeignKey(v => v.MemberId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
     // DB Sets
     public DbSet<User> Users { get; set; }
@@ -88,6 +94,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<Airport> Airports { get; set; }
     public DbSet<Country> Countries { get; set; }
     public DbSet<ChatMessage> ChatMessages { get; set; }
+    public DbSet<Voucher> Vouchers { get; set; }
 
 }
 
@@ -129,7 +136,28 @@ public class Member : User
     public string? PassportNo { get; set; }
 
     public DateOnly? PassportExpiry { get; set; }
-    
+
+    public int RewardPoints { get; set; } = 0;
+
+    public ICollection<Voucher> Vouchers { get; set; } = [];
+}
+
+public class Voucher
+{
+    [Key]
+    public int VoucherId { get; set; }
+
+    [MaxLength(50)]
+    public string Code { get; set; }
+
+    public int MemberId { get; set; }
+    public Member Member { get; set; }
+
+    public decimal DiscountAmount { get; set; }
+    public int PointsCost { get; set; }
+    public DateTime CreatedDate { get; set; } = DateTime.Now;
+    public bool IsUsed { get; set; } = false;
+    public DateTime? UsedDate { get; set; }
 }
 
 public class Booking

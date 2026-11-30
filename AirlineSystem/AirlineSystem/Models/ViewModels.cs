@@ -358,6 +358,7 @@ public class PaymentVM
     public decimal TotalFlightFare { get; set; }
     public decimal TotalMealFare { get; set; }
     public decimal GrandTotal { get; set; }
+    public List<Voucher> AvailableVouchers { get; set; } = [];
     public List<CheckoutPassengerVM> Passengers { get; set; } = [];
 }
 
@@ -385,4 +386,12 @@ public class AdminQueriesVM
     public int? SelectedMemberId { get; set; }
     public Member SelectedMember { get; set; }
     public List<ChatMessage> Messages { get; set; } = [];
+}
+
+public class MemberRewardsVM
+{
+    public Member Member { get; set; } = null!;
+    public int CurrentPoints { get; set; }
+    public List<Voucher> ActiveVouchers { get; set; } = [];
+    public List<Voucher> UsedVouchers { get; set; } = [];
 }

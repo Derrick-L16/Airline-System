@@ -325,6 +325,44 @@ namespace AirlineSystem.Migrations
                     b.ToTable("Payments");
                 });
 
+            modelBuilder.Entity("AirlineSystem.Models.Voucher", b =>
+                {
+                    b.Property<int>("VoucherId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VoucherId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MemberId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PointsCost")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UsedDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("VoucherId");
+
+                    b.HasIndex("MemberId");
+
+                    b.ToTable("Vouchers");
+                });
+
             modelBuilder.Entity("AirlineSystem.Models.Seat", b =>
                 {
                     b.Property<int>("SeatId")
@@ -435,6 +473,9 @@ namespace AirlineSystem.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("RewardPoints")
+                        .HasColumnType("int");
 
                     b.HasDiscriminator().HasValue("Member");
                 });
@@ -557,6 +598,17 @@ namespace AirlineSystem.Migrations
                     b.Navigation("Member");
 
                     b.Navigation("Nationality");
+                });
+
+            modelBuilder.Entity("AirlineSystem.Models.Voucher", b =>
+                {
+                    b.HasOne("AirlineSystem.Models.Member", "Member")
+                        .WithMany("Vouchers")
+                        .HasForeignKey("MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Member");
                 });
 
             modelBuilder.Entity("AirlineSystem.Models.Payment", b =>
