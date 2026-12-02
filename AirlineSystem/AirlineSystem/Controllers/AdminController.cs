@@ -6,9 +6,13 @@ using X.PagedList.Extensions;
 namespace AirlineSystem.Controllers;
 
 [Authorize]
-public class AdminController(DB db) : Controller
+public class AdminController(DB db, Helper hp) : Controller
 {
     private const int FlightsPerPage = 10;
+    private const string MasterAdminEmail = "a1@gmail.com";
+
+    private bool IsMasterAdmin() =>
+        string.Equals(User.Identity?.Name, MasterAdminEmail, StringComparison.OrdinalIgnoreCase);
 
     // GET: Admin/
     [Authorize(Roles = "Admin")]
@@ -156,6 +160,130 @@ public class AdminController(DB db) : Controller
         }
 
         return View(m);
+    }
+
+    // GET: Admin/CreateAdmin
+    [Authorize(Roles = "Admin")]
+    public IActionResult CreateAdmin()
+    {
+        if (!IsMasterAdmin()) return Forbid();
+        return View();
+    }
+
+    // POST: Admin/CreateAdmin
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    public IActionResult CreateAdmin(CreateAdminVM vm)
+    {
+        if (!IsMasterAdmin()) return Forbid();
+
+        var email = vm.Email?.Trim() ?? "";
+        if (db.Users.Any(u => u.Email == email))
+        {
+            ModelState.AddModelError("Email", "Email is already registered.");
+        }
+
+        if (ModelState.IsValid)
+        {
+            db.Admins.Add(new Admin
+            {
+                Email = email,
+                Name = vm.Name.Trim(),
+                Hash = hp.HashPassword(vm.Password)
+            });
+            db.SaveChanges();
+
+            TempData["Info"] = $"Admin {vm.Name.Trim()} created.";
+            return RedirectToAction(nameof(UserManagement));
+        }
+
+        return View(vm);
+    }
+
+    // GET: Admin/EditAdmin?id=1
+    [Authorize(Roles = "Admin")]
+    public IActionResult EditAdmin(int id)
+    {
+        if (!IsMasterAdmin()) return Forbid();
+
+        var admin = db.Admins.Find(id);
+        if (admin == null)
+        {
+            return RedirectToAction(nameof(UserManagement));
+        }
+
+        return View(new EditAdminVM
+        {
+            Id = admin.Id,
+            Email = admin.Email,
+            Name = admin.Name
+        });
+    }
+
+    // POST: Admin/EditAdmin
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    public IActionResult EditAdmin(EditAdminVM vm)
+    {
+        if (!IsMasterAdmin()) return Forbid();
+
+        var admin = db.Admins.Find(vm.Id);
+        if (admin == null)
+        {
+            return RedirectToAction(nameof(UserManagement));
+        }
+
+        var isTargetMaster = string.Equals(admin.Email, MasterAdminEmail, StringComparison.OrdinalIgnoreCase);
+        var email = isTargetMaster ? admin.Email : (vm.Email?.Trim() ?? "");
+
+        if (!isTargetMaster && db.Users.Any(u => u.Email == email && u.Id != admin.Id))
+        {
+            ModelState.AddModelError("Email", "Email is already used by another account.");
+        }
+
+        if (ModelState.IsValid)
+        {
+            admin.Email = email;
+            admin.Name = vm.Name.Trim();
+
+            if (!string.IsNullOrWhiteSpace(vm.NewPassword))
+            {
+                admin.Hash = hp.HashPassword(vm.NewPassword);
+            }
+
+            db.SaveChanges();
+            TempData["Info"] = $"Admin {admin.Name} updated.";
+            return RedirectToAction(nameof(UserManagement));
+        }
+
+        vm.Email = admin.Email;
+        return View(vm);
+    }
+
+    // POST: Admin/DeleteAdmin?id=1
+    [Authorize(Roles = "Admin")]
+    [HttpPost]
+    public IActionResult DeleteAdmin(int id)
+    {
+        if (!IsMasterAdmin()) return Forbid();
+
+        var admin = db.Admins.Find(id);
+        if (admin == null)
+        {
+            return RedirectToAction(nameof(UserManagement));
+        }
+
+        if (string.Equals(admin.Email, MasterAdminEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            TempData["Info"] = "Master admin account cannot be deleted.";
+            return RedirectToAction(nameof(UserManagement));
+        }
+
+        db.Admins.Remove(admin);
+        db.SaveChanges();
+
+        TempData["Info"] = $"Admin {admin.Name} deleted.";
+        return RedirectToAction(nameof(UserManagement));
     }
 
     // GET: Admin/AdminFlightTable?page=1

@@ -1,0 +1,97 @@
+﻿@{
+    ViewBag.Title = "DreaméJet | Contact Us";
+}
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; margin-top: 20px;">
+    <!-- Left: Clickable Locations List -->
+    <div>
+        <h3>DreaméJet Offices &amp; Counters</h3>
+        <p>Click a location to view it on the map:</p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button type="button" onclick="focusLocation(0)">🏢 DreaméJet HQ (TAR UMT, KL)</button>
+            <button type="button" onclick="focusLocation(1)">✈️ KLIA Terminal 1 Counter</button>
+            <button type="button" onclick="focusLocation(2)">✈️ Penang Airport Counter</button>
+        </div>
+    </div>
+
+    <!-- Right: Interactive Map -->
+    <div>
+        <div id="map" style="width: 100%; height: 450px; border-radius: 8px; border: 1px solid #ccc;"></div>
+    </div>
+</div>
+
+@section foot {
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const locations = [
+            {
+                title: "DreaméJet HQ",
+                lat: 3.2153,
+                lng: 101.7266,
+                address: "Jalan Genting Kelang, Setapak, 53300 Kuala Lumpur",
+                phone: "+60 3-4145 0123",
+                hours: "Mon–Fri: 9:00 AM – 6:00 PM"
+            },
+            {
+                title: "KLIA Terminal 1 Ticketing Counter",
+                lat: 2.7456,
+                lng: 101.7072,
+                address: "Level 5, Departure Hall, KLIA, 64000 Sepang",
+                phone: "+60 3-8776 2000",
+                hours: "Daily: 24 Hours"
+            },
+            {
+                title: "Penang International Airport Counter",
+                lat: 5.2971,
+                lng: 100.2769,
+                address: "Lapangan Terbang Antarabangsa Bayan Lepas, 11900 Penang",
+                phone: "+60 4-252 0252",
+                hours: "Daily: 6:00 AM – 11:00 PM"
+            }
+        ];
+
+        // 1. Initialize map centered on the first location
+        const map = L.map('map').setView([locations[0].lat, locations[0].lng], 12);
+
+        // 2. Load free OpenStreetMap tiles
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // 3. Add Markers + Info Popups
+        const markers = locations.map(loc => {
+            const popupHtml = `
+                        <div style="max-width: 240px;">
+                            <h4 style="margin: 0 0 6px 0;">${loc.title}</h4>
+                            <p style="margin: 2px 0;"><strong>Address:</strong> ${loc.address}</p>
+                            <p style="margin: 2px 0;"><strong>Phone:</strong> ${loc.phone}</p>
+                            <p style="margin: 2px 0;"><strong>Hours:</strong> ${loc.hours}</p>
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}"
+                               target="_blank" style="display:inline-block; margin-top:6px;">
+                                Get Directions ↗
+                            </a>
+                        </div>
+                    `;
+
+            return L.marker([loc.lat, loc.lng])
+                .addTo(map)
+                .bindPopup(popupHtml);
+        });
+
+        // Open first popup by default
+        markers[0].openPopup();
+
+        // 4. Smoothly fly to location & open its info popup
+        function focusLocation(index) {
+            const loc = locations[index];
+            map.flyTo([loc.lat, loc.lng], 14);
+            markers[index].openPopup();
+        }
+    </script>
+}

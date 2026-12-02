@@ -737,6 +737,12 @@ public class HomeController(DB db,
         return View(booking);
     }
 
+    // GET: Home/Contact
+    public IActionResult Contact()
+    {
+        return View();
+    }
+
     private Flight? GetFlight(int flightId) => db.Flights
         .Include(f => f.FlightCompany).Include(f => f.DepartureAirport).Include(f => f.ArrivalAirport)
         .FirstOrDefault(f => f.FlightId == flightId);

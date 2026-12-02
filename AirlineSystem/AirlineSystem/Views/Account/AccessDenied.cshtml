@@ -2,4 +2,19 @@
     ViewBag.Title = "Account | Access Denied";
 }
 
-<p>You are <b>NOT AUTHORIZED</b> to access the page.</p>
+<div class="account-container">
+    <div class="account-card">
+        <div class="account-card-body" style="text-align: center; padding: 48px 28px;">
+            <div style="font-size: 48px; margin-bottom: 12px;">🚫</div>
+            <span class="account-badge account-badge-danger" style="margin-bottom: 12px;">Access Denied</span>
+            <h2 class="account-card-title">You are NOT AUTHORIZED to access this page</h2>
+            <p class="account-card-subtitle" style="margin-bottom: 24px;">
+                You do not have the required permissions to view this resource. Please return to the home page or sign in with an authorized account.
+            </p>
+            <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                <a href="/" class="account-btn-primary">✈️ Back to Home</a>
+                <a href="/Account/Login" class="account-btn-secondary">Login</a>
+            </div>
+        </div>
+    </div>
+</div>

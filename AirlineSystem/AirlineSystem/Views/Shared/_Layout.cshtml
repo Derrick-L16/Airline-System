@@ -24,76 +24,74 @@
             <img src="/images/dreamejet-logo.png" alt="DreaméJet" class="header-logo-img" />
         </a>
 
-        @* User email and role *@
-        @if (User.Identity!.IsAuthenticated)
-        {
-            <div class="header-user-info">
-                <span class="header-user-name">@User.Identity.Name</span>
-                <span class="header-role-badge @(User.IsInRole("Admin") ? "badge-admin" : "badge-member")">
-                    @(User.IsInRole("Admin") ? "Admin" : "Member")
-                </span>
-            </div>
-        }
+        <nav>
+            @if (User.IsInRole("Admin"))
+            {
+                <a href="/Admin/AdminFlightTable" class="nav-tab @(currentPath == "/admin/adminflighttable" ? "active" : "")" aria-current="@(currentPath == "/admin/adminflighttable" ? "page" : null)">Main</a>
+                <a href="/Home/CreateFlight" class="nav-tab @(currentPath == "/home/createflight" ? "active" : "")" aria-current="@(currentPath == "/home/createflight" ? "page" : null)">Create Flight</a>
+                <a href="/Home/AddAirport" class="nav-tab @(currentPath == "/home/addairport" ? "active" : "")" aria-current="@(currentPath == "/home/addairport" ? "page" : null)">Add Airport</a>
+                <a href="/Admin/UserManagement" class="nav-tab @(currentPath == "/admin/usermanagement" ? "active" : "")" aria-current="@(currentPath == "/admin/usermanagement" ? "page" : null)">User Management</a>
+                <a href="/Admin/Queries" class="nav-tab @(currentPath == "/admin/queries" ? "active" : "")" aria-current="@(currentPath == "/admin/queries" ? "page" : null)">Reply Queries</a>
+            }
+            else
+            {
+                <a href="/" class="nav-tab @(currentPath == "/" || currentPath == "/home/index" ? "active" : "")" aria-current="@(currentPath == "/" || currentPath == "/home/index" ? "page" : null)">Main</a>
+                <a href="/Home/Contact" class="nacv-tab @(currentPath == "/home/contact" ? "active" : "")">Contact Us</a>
+                @if (User.IsInRole("Member"))
+                {
+                    <a href="/Home/Orders" class="nav-tab @(currentPath == "/home/orders" ? "active" : "")" aria-current="@(currentPath == "/home/orders" ? "page" : null)">Orders</a>
+                    <a href="/Rewards" class="nav-tab @(currentPath == "/rewards" || currentPath == "/member/rewards" ? "active" : "")" aria-current="@(currentPath == "/rewards" || currentPath == "/member/rewards" ? "page" : null)">Rewards &amp; Vouchers</a>
+                    <a href="/Support" class="nav-tab @(currentPath == "/support" || currentPath == "/member/support" ? "active" : "")" aria-current="@(currentPath == "/support" || currentPath == "/member/support" ? "page" : null)">Customer Support</a>
+                }
+            }
 
-        @* Member photo *@
-        @if (User.IsInRole("Member"))
-        {
-            var member = db.Members.FirstOrDefault(m => m.Email == User.Identity!.Name);
-            if (member is not null && !string.IsNullOrWhiteSpace(member.PhotoURL))
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <a href="/Account/Logout" class="nav-tab">Logout</a>
+                @if (User.IsInRole("Admin"))
+                {
+                    <a href="/Account/UpdateProfile" class="nav-tab @(currentPath == "/account/updateprofile" ? "active" : "")" aria-current="@(currentPath == "/account/updateprofile" ? "page" : null)">Profile</a>
+                    <a href="#" data-post="/Account/SendUpdatePasswordEmail" class="nav-tab">Update Password</a>
+                }
+            }
+            else
+            {
+                <a href="/Account/Login" class="nav-tab @(currentPath == "/account/login" ? "active" : "")" aria-current="@(currentPath == "/account/login" ? "page" : null)">Login</a>
+                <a href="/Account/Register" class="nav-tab @(currentPath == "/account/register" ? "active" : "")" aria-current="@(currentPath == "/account/register" ? "page" : null)">Register</a>
+            }
+        </nav>
+
+        <div class="header-right">
+            @{
+                var currentUser = User.Identity!.IsAuthenticated
+                    ? db.Users.FirstOrDefault(u => u.Email == User.Identity.Name)
+                    : null;
+            }
+
+            @* User name and role *@
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <div class="header-user-info">
+                    <span class="header-user-name">@(currentUser?.Name ?? User.Identity.Name)</span>
+                    <span class="header-role-badge @(User.IsInRole("Admin") ? "badge-admin" : "badge-member")">
+                        @(User.IsInRole("Admin") ? "Admin" : "Member")
+                    </span>
+                </div>
+            }
+
+            @* Member photo *@
+            @if (currentUser is Member member && !string.IsNullOrWhiteSpace(member.PhotoURL))
             {
                 <a href="/Account/UpdateProfile" title="Update Profile" class="header-avatar-link">
                     <img src="/photos/@member.PhotoURL" alt="Profile photo" class="header-avatar-img">
                 </a>
             }
-        }
+        </div>
     </header>
 
-    <nav>
-        @if (User.IsInRole("Admin"))
-        {
-            <a href="/Admin/AdminFlightTable" class="nav-tab @(currentPath == "/admin/adminflighttable" ? "active" : "")" aria-current="@(currentPath == "/admin/adminflighttable" ? "page" : null)">Main</a>
-            <a href="/Home/CreateFlight" class="nav-tab @(currentPath == "/home/createflight" ? "active" : "")" aria-current="@(currentPath == "/home/createflight" ? "page" : null)">Create Flight</a>
-            <a href="/Home/AddAirport" class="nav-tab @(currentPath == "/home/addairport" ? "active" : "")" aria-current="@(currentPath == "/home/addairport" ? "page" : null)">Add Airport</a>
-            <a href="/Admin/UserManagement" class="nav-tab @(currentPath == "/admin/usermanagement" ? "active" : "")" aria-current="@(currentPath == "/admin/usermanagement" ? "page" : null)">User Management</a>
-            <a href="/Admin/Queries" class="nav-tab @(currentPath == "/admin/queries" ? "active" : "")" aria-current="@(currentPath == "/admin/queries" ? "page" : null)">Reply Queries</a>
-        }
-        else
-        {
-            <a href="/" class="nav-tab @(currentPath == "/" || currentPath == "/home/index" ? "active" : "")" aria-current="@(currentPath == "/" || currentPath == "/home/index" ? "page" : null)">Main</a>
-            @if (User.IsInRole("Member"))
-            {
-                <a href="/Home/Orders" class="nav-tab @(currentPath == "/home/orders" ? "active" : "")" aria-current="@(currentPath == "/home/orders" ? "page" : null)">Orders</a>
-                <a href="/Rewards" class="nav-tab @(currentPath == "/rewards" || currentPath == "/member/rewards" ? "active" : "")" aria-current="@(currentPath == "/rewards" || currentPath == "/member/rewards" ? "page" : null)">Rewards &amp; Vouchers</a>
-                <a href="/Support" class="nav-tab @(currentPath == "/support" || currentPath == "/member/support" ? "active" : "")" aria-current="@(currentPath == "/support" || currentPath == "/member/support" ? "page" : null)">Customer Support</a>
-            }
-        }
-
-        <div></div>
-
-        @if (User.Identity!.IsAuthenticated)
-        {
-            <a href="/Account/Logout" class="nav-tab">Logout</a>
-                @if (User.IsInRole("Admin"))
-                {
-                    <a href="/Account/UpdatePassword" class="nav-tab @(currentPath == "/account/updatepassword" ? "active" : "")" aria-current="@(currentPath == "/account/updatepassword" ? "page" : null)">Update Password</a>
-                }
-            }
-        else
-        {
-            <a href="/Account/Login" class="nav-tab @(currentPath == "/account/login" ? "active" : "")" aria-current="@(currentPath == "/account/login" ? "page" : null)">Login</a>
-            <a href="/Account/Register" class="nav-tab @(currentPath == "/account/register" ? "active" : "")" aria-current="@(currentPath == "/account/register" ? "page" : null)">Register</a>
-        }
-    </nav>
-
     <main>
-        <h1>@ViewBag.Title</h1>
         @RenderBody()
     </main>
-
-    <footer>
-        Developed by <b>DFD</b> &middot;
-        Copyrighted &copy; @DateTime.Today.Year
-    </footer>
 
     <script src="/js/jquery.min.js"></script>
     <script src="/js/jquery.unobtrusive-ajax.min.js"></script>

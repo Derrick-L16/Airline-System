@@ -4,6 +4,7 @@
 
 @{
     string[] fields = ["Email", "Name", "Role", "Status"];
+    var isMaster = string.Equals(User.Identity?.Name, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
 }
 
 <!-- Keep current sort parameters synced with the search form -->
@@ -64,6 +65,29 @@
                     else
                     {
                         <button data-post="/Account/Block?email=@u.Email">Block</button>
+                    }
+                }
+                else if (u.Role == "Admin" && isMaster)
+                {
+                    var isTargetMaster = string.Equals(u.Email, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
+                    <a href="/Admin/EditAdmin?id=@u.Id" class="btn" style="text-decoration: none; display: inline-block; padding: 4px 10px; font-size: 13px;">Edit</a>
+                    @if (isTargetMaster)
+                    {
+                        <span class="account-badge" style="margin-left: 6px;">Master</span>
+                    }
+                    else
+                    {
+                        if (u.Status == "Blocked")
+                        {
+                            <button data-post="/Account/Unblock?email=@u.Email">Unblock</button>
+                        }
+                        else
+                        {
+                            <button data-post="/Account/Block?email=@u.Email">Block</button>
+                        }
+                        <form method="post" action="/Admin/DeleteAdmin?id=@u.Id" style="display: inline;" onsubmit="return confirm('Delete admin @u.Email?');">
+                            <button type="submit" style="background: #dc2626; color: #fff; border: 1px solid #b91c1c; padding: 4px 10px; border-radius: 3px; cursor: pointer;">Delete</button>
+                        </form>
                     }
                 }
             </td>

@@ -3,6 +3,14 @@
 
 @{
     ViewBag.Title = "Admin | User Management";
+    var isMaster = string.Equals(User.Identity?.Name, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
+}
+
+@if (isMaster)
+{
+    <div style="margin-bottom: 16px;">
+        <a href="/Admin/CreateAdmin" class="account-btn-primary">+ Create Admin</a>
+    </div>
 }
 
 <!-- Search and Filter Bar -->

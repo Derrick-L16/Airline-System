@@ -4,34 +4,54 @@
     ViewBag.Title = "Account | Login with SMS";
 }
 
-<form class="form" method="post">
-    <div asp-validation-summary="ModelOnly"></div>
+<div class="account-container">
+    <div class="account-card">
+        <div class="account-card-header">
+            <div>
+                <span class="account-badge">📱 SMS Verification</span>
+                <h2 class="account-card-title">Login with SMS OTP</h2>
+                <p class="account-card-subtitle">Enter your registered phone number to receive a 6-digit one-time passcode.</p>
+            </div>
+        </div>
 
-    <label asp-for="PhoneNumber"></label>
-    <div>
-        <input asp-for="PhoneNumber" placeholder="01x-xxxxxxx" autofocus>
-        <button type="button" data-otp="/Account/SendLoginOtp">Send OTP</button>
-        <span id="otpStatus"></span>
+        <div class="account-card-body">
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="account-validation-summary"></div>
+
+                <div class="account-field">
+                    <label asp-for="PhoneNumber" class="account-label"></label>
+                    <div class="account-input-group">
+                        <input asp-for="PhoneNumber" class="account-input" placeholder="01x-xxxxxxx" autofocus>
+                        <button type="button" data-otp="/Account/SendLoginOtp" class="account-btn-outline-blue">Send OTP</button>
+                    </div>
+                    <span id="otpStatus" style="font-size: 12px; font-weight: 600;"></span>
+                    <span asp-validation-for="PhoneNumber" class="account-error"></span>
+                </div>
+
+                <div class="account-field">
+                    <label asp-for="OtpCode" class="account-label"></label>
+                    <input asp-for="OtpCode" class="account-input" placeholder="6-digit OTP" maxlength="6">
+                    <span asp-validation-for="OtpCode" class="account-error"></span>
+                </div>
+
+                <div class="account-field">
+                    <label class="account-checkbox-label">
+                        <input asp-for="RememberMe">
+                        <span>Remember Me</span>
+                    </label>
+                </div>
+
+                <div class="account-actions">
+                    <button type="submit" class="account-btn-primary">Login</button>
+                    <button type="reset" class="account-btn-secondary">Reset</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="account-card-footer">
+            <a href="/Account/Login" class="account-link">🔑 Login with Password</a>
+            <span>&middot;</span>
+            <a href="/Account/Register" class="account-link">Create Account</a>
+        </div>
     </div>
-    <span asp-validation-for="PhoneNumber"></span>
-
-    <label asp-for="OtpCode"></label>
-    <input asp-for="OtpCode" placeholder="6-digit OTP" maxlength="6">
-    <span asp-validation-for="OtpCode"></span>
-
-    <br>
-    <label>
-        <input asp-for="RememberMe">Remember Me
-    </label>
-    <br>
-
-    <section>
-        <button>Login</button>
-        <button type="reset">Reset</button>
-    </section>
-</form>
-
-<p>
-    [ <a href="/Account/Login">Login with Password</a> |
-    <a href="/Account/Register">Register</a> ]
-</p>
+</div>

@@ -1,0 +1,56 @@
+@model EditAdminVM
+
+@{
+    ViewBag.Title = "Admin | Edit Admin";
+    var isTargetMaster = string.Equals(Model.Email, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
+}
+
+<div class="account-container">
+    <div class="account-card">
+        <div class="account-card-header">
+            <div>
+                <span class="account-badge">🛡️ Master Admin</span>
+                <h2 class="account-card-title">Edit Admin Account</h2>
+                <p class="account-card-subtitle">Update administrator details or optionally reset their password.</p>
+            </div>
+        </div>
+
+        <div class="account-card-body">
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="account-validation-summary"></div>
+                <input type="hidden" asp-for="Id">
+
+                <div class="account-field">
+                    <label asp-for="Email" class="account-label"></label>
+                    @if (isTargetMaster)
+                    {
+                        <input type="hidden" asp-for="Email">
+                        <div class="account-readonly">@Model.Email (Master Admin)</div>
+                    }
+                    else
+                    {
+                        <input asp-for="Email" class="account-input">
+                        <span asp-validation-for="Email" class="account-error"></span>
+                    }
+                </div>
+
+                <div class="account-field">
+                    <label asp-for="Name" class="account-label"></label>
+                    <input asp-for="Name" class="account-input" autofocus>
+                    <span asp-validation-for="Name" class="account-error"></span>
+                </div>
+
+                <div class="account-field">
+                    <label asp-for="NewPassword" class="account-label"></label>
+                    <input asp-for="NewPassword" class="account-input" placeholder="Leave blank to keep current password">
+                    <span asp-validation-for="NewPassword" class="account-error"></span>
+                </div>
+
+                <div class="account-actions">
+                    <button type="submit" class="account-btn-primary">Save Changes</button>
+                    <a href="/Admin/UserManagement" class="account-btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

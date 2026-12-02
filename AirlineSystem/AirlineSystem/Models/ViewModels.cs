@@ -119,10 +119,9 @@ public class UpdateProfileVM
 
     public IFormFile? Photo { get; set; }
 
-    [Required]
     [DisplayName("Phone Number")]
     [RegularExpression(@"^01\d-\d{7,8}$", ErrorMessage = "Format: 01x-xxxxxxx")]
-    public string PhoneNumber { get; set; }
+    public string? PhoneNumber { get; set; }
 
     // IC format: 020512-10-1234
     [RegularExpression(@"^\d{6}-\d{2}-\d{4}$", ErrorMessage = "Format: xxxxxx-xx-xxxx")]
@@ -135,6 +134,49 @@ public class UpdateProfileVM
     [DataType(DataType.Date)]
     [DisplayName("Passport Expiry Date")]
     public DateOnly? PassportExpiry { get; set; }
+}
+
+public class CreateAdminVM
+{
+    [Required]
+    [StringLength(100)]
+    [EmailAddress]
+    public string Email { get; set; }
+
+    [Required]
+    [StringLength(100)]
+    public string Name { get; set; }
+
+    [Required]
+    [StringLength(100, MinimumLength = 5)]
+    [DataType(DataType.Password)]
+    public string Password { get; set; }
+
+    [Required]
+    [StringLength(100, MinimumLength = 5)]
+    [Compare("Password")]
+    [DataType(DataType.Password)]
+    [DisplayName("Confirm Password")]
+    public string Confirm { get; set; }
+}
+
+public class EditAdminVM
+{
+    public int Id { get; set; }
+
+    [Required]
+    [StringLength(100)]
+    [EmailAddress]
+    public string Email { get; set; }
+
+    [Required]
+    [StringLength(100)]
+    public string Name { get; set; }
+
+    [StringLength(100, MinimumLength = 5)]
+    [DataType(DataType.Password)]
+    [DisplayName("New Password (optional)")]
+    public string? NewPassword { get; set; }
 }
 
 public class ResetPasswordVM

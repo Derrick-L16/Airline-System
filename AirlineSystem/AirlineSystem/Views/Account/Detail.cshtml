@@ -5,69 +5,92 @@
     var member = Model as Member; // Check if user is a Member
 }
 
-<p>
-    @if (member != null && !string.IsNullOrEmpty(member.PhotoURL))
-    {
-        <img src="/photos/@member.PhotoURL" class="photo">
-    }
-    else
-    {
-        <img src="/images/photo.jpg" class="photo">
-    }
-</p>
+<div class="account-container-wide">
+    <div class="account-card">
+        <div class="account-card-header">
+            <div style="display: flex; align-items: center; gap: 16px;">
+                @if (member != null && !string.IsNullOrEmpty(member.PhotoURL))
+                {
+                    <img src="/photos/@member.PhotoURL" alt="User photo" style="width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid #fca2be; box-shadow: 0 2px 8px rgba(252, 162, 190, 0.35);">
+                }
+                else
+                {
+                    <img src="/images/photo.jpg" alt="Default user photo" style="width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0;">
+                }
+                <div>
+                    <span class="account-badge">@Model.Role</span>
+                    <h2 class="account-card-title" style="margin-bottom: 2px;">@Model.Name</h2>
+                    <p class="account-card-subtitle">@Model.Email</p>
+                </div>
+            </div>
 
-<table class="table detail">
-    <tr>
-        <th>Member ID</th>
-        <td>@Model.Id</td>
-    </tr>
-    <tr>
-        <th>Email</th>
-        <td>@Model.Email</td>
-    </tr>
-    <tr>
-        <th>Name</th>
-        <td>@Model.Name</td>
-    </tr>
-    <tr>
-        <th>Role</th>
-        <td>@Model.Role</td>
-    </tr>
-    <tr>
-        <th>Status</th>
-        <td>
-            @if (Model.Status == "Blocked")
+            <div>
+                @if (Model.Status == "Blocked")
+                {
+                    <span class="account-badge account-badge-danger">● Blocked</span>
+                }
+                else
+                {
+                    <span class="account-badge account-badge-success">● Active</span>
+                }
+            </div>
+        </div>
+
+        <div class="account-card-body">
+            <div class="account-section-title">👤 Account Details</div>
+
+            <div class="account-detail-grid">
+                <div class="account-detail-item">
+                    <div class="account-detail-label">Member ID</div>
+                    <div class="account-detail-value">@Model.Id</div>
+                </div>
+
+                <div class="account-detail-item">
+                    <div class="account-detail-label">Email</div>
+                    <div class="account-detail-value">@Model.Email</div>
+                </div>
+
+                <div class="account-detail-item">
+                    <div class="account-detail-label">Name</div>
+                    <div class="account-detail-value">@Model.Name</div>
+                </div>
+
+                <div class="account-detail-item">
+                    <div class="account-detail-label">Role</div>
+                    <div class="account-detail-value">@Model.Role</div>
+                </div>
+            </div>
+
+            @if (member != null)
             {
-                <span style="color: red; font-weight: bold;">Blocked</span>
-            }
-            else
-            {
-                <span style="color: green; font-weight: bold;">Active</span>
-            }
-        </td>
-    </tr>
+                <div class="account-section-title">✈️ Travel &amp; Contact Information</div>
 
-    @if (member != null)
-    {
-        <tr>
-            <th>Phone Number</th>
-            <td>@(member.PhoneNumber ?? "-")</td>
-        </tr>
-        <tr>
-            <th>IC</th>
-            <td>@(member.IC ?? "-")</td>
-        </tr>
-        <tr>
-            <th>Passport Number</th>
-            <td>@(member.PassportNo ?? "-")</td>
-        </tr>
-        <tr>
-            <th>Passport Expiry Date</th>
-            <td>@(member.PassportExpiry?.ToString("yyyy-MM-dd") ?? "-")</td>
-        </tr>
-    }
-</table>
+                <div class="account-detail-grid">
+                    <div class="account-detail-item">
+                        <div class="account-detail-label">Phone Number</div>
+                        <div class="account-detail-value">@(member.PhoneNumber ?? "-")</div>
+                    </div>
 
-<p>
-    <button data-get="/Admin/UserManagement">Back to List</button>
-</p>
+                    <div class="account-detail-item">
+                        <div class="account-detail-label">IC</div>
+                        <div class="account-detail-value">@(member.IC ?? "-")</div>
+                    </div>
+
+                    <div class="account-detail-item">
+                        <div class="account-detail-label">Passport Number</div>
+                        <div class="account-detail-value">@(member.PassportNo ?? "-")</div>
+                    </div>
+
+                    <div class="account-detail-item">
+                        <div class="account-detail-label">Passport Expiry Date</div>
+                        <div class="account-detail-value">@(member.PassportExpiry?.ToString("yyyy-MM-dd") ?? "-")</div>
+                    </div>
+                </div>
+            }
+
+            <div class="account-actions">
+                <button type="button" data-get="/Admin/UserManagement" class="account-btn-secondary">← Back to List</button>
+            </div>
+        </div>
+    </div>
+</div>

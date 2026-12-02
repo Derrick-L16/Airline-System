@@ -5,38 +5,59 @@
     ViewBag.Title = "Account | Login";
 }
 
-<form class="form" method="post">
-    <div asp-validation-summary="ModelOnly"></div>
+<div class="account-container">
+    <div class="account-card">
+        <div class="account-card-header">
+            <div>
+                <span class="account-badge">✈️ DreaméJet Account</span>
+                <h2 class="account-card-title">Welcome Back</h2>
+                <p class="account-card-subtitle">Sign in with your email and password to manage your bookings and rewards.</p>
+            </div>
+        </div>
 
-    <label asp-for="Email"></label>
-    <input asp-for="Email" autofocus>
-    <span asp-validation-for="Email"></span>
+        <div class="account-card-body">
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="account-validation-summary"></div>
 
-    <label asp-for="Password"></label>
-    <input asp-for="Password">
-    <span asp-validation-for="Password"></span>
+                <div class="account-field">
+                    <label asp-for="Email" class="account-label"></label>
+                    <input asp-for="Email" class="account-input" placeholder="you@example.com" autofocus>
+                    <span asp-validation-for="Email" class="account-error"></span>
+                </div>
 
-    <br>
-    <label>
-        <input asp-for="RememberMe">Remember Me
-    </label>
-    <br>
+                <div class="account-field">
+                    <label asp-for="Password" class="account-label"></label>
+                    <input asp-for="Password" class="account-input" placeholder="Enter your password">
+                    <span asp-validation-for="Password" class="account-error"></span>
+                </div>
 
-    <div class="mb-3">
-        <div class="g-recaptcha" data-sitekey="@Configuration["Recaptcha:SiteKey"]"></div>
+                <div class="account-field">
+                    <label class="account-checkbox-label">
+                        <input asp-for="RememberMe">
+                        <span>Remember Me</span>
+                    </label>
+                </div>
+
+                <div class="account-field">
+                    <div class="g-recaptcha" data-sitekey="@Configuration["Recaptcha:SiteKey"]"></div>
+                </div>
+
+                <div class="account-actions">
+                    <button type="submit" class="account-btn-primary">Login</button>
+                    <button type="reset" class="account-btn-secondary">Reset</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="account-card-footer">
+            <a href="/Account/LoginSMS" class="account-link">📱 Login with SMS OTP</a>
+            <span>&middot;</span>
+            <a href="/Account/Register" class="account-link">Create Account</a>
+            <span>&middot;</span>
+            <a href="/Account/ResetPassword" class="account-link">Reset Password</a>
+        </div>
     </div>
-
-    <section>
-        <button>Login</button>
-        <button type="reset">Reset</button>
-    </section>
-</form>
-
-<p>
-    [ <a href="/Account/LoginSMS">Login with SMS OTP</a> |
-      <a href="/Account/Register">Register</a> |
-      <a href="/Account/ResetPassword">Reset Password</a> ]
-</p>
+</div>
 
 @section foot {
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>

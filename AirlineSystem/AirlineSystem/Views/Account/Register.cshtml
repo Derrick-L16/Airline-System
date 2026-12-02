@@ -4,71 +4,115 @@
     ViewBag.Title = "Account | Register";
 }
 
-<form class="form" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="ModelOnly"></div>
+<div class="account-container-wide">
+    <div class="account-card">
+        <div class="account-card-header">
+            <div>
+                <span class="account-badge">🌟 Join DreaméJet</span>
+                <h2 class="account-card-title">Create Your Member Account</h2>
+                <p class="account-card-subtitle">Register to book flights faster, earn reward points, and redeem exclusive vouchers.</p>
+            </div>
+        </div>
 
-    <div class="form-title">Personal Information</div>
+        <div class="account-card-body">
+            <form method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="account-validation-summary"></div>
 
-    <label asp-for="Email"></label>
-    <input asp-for="Email" autofocus>
-    <span asp-validation-for="Email"></span>
+                <div class="account-section-title">👤 Personal Information</div>
 
-    <label asp-for="Password"></label>
-    <input asp-for="Password">
-    <span asp-validation-for="Password"></span>
+                <div class="account-grid">
+                    <div class="account-field">
+                        <label asp-for="Email" class="account-label"></label>
+                        <input asp-for="Email" class="account-input" placeholder="you@example.com" autofocus>
+                        <span asp-validation-for="Email" class="account-error"></span>
+                    </div>
 
-    <label asp-for="Confirm"></label>
-    <input asp-for="Confirm">
-    <span asp-validation-for="Confirm"></span>
+                    <div class="account-field">
+                        <label asp-for="Name" class="account-label"></label>
+                        <input asp-for="Name" class="account-input" placeholder="Full name">
+                        <span asp-validation-for="Name" class="account-error"></span>
+                    </div>
 
-    <label asp-for="Name"></label>
-    <input asp-for="Name">
-    <span asp-validation-for="Name"></span>
+                    <div class="account-field">
+                        <label asp-for="Password" class="account-label"></label>
+                        <input asp-for="Password" class="account-input" placeholder="Create a password">
+                        <span asp-validation-for="Password" class="account-error"></span>
+                    </div>
 
-    <label asp-for="PhoneNumber"></label>
-    <div>
-        <input asp-for="PhoneNumber" placeholder="01x-xxxxxxx">
-        <button type="button" data-otp="/Account/SendRegisterOtp">Send OTP</button>
-        <span id="otpStatus"></span> <!-- Shows "OTP Sent! or error -->
+                    <div class="account-field">
+                        <label asp-for="Confirm" class="account-label"></label>
+                        <input asp-for="Confirm" class="account-input" placeholder="Confirm password">
+                        <span asp-validation-for="Confirm" class="account-error"></span>
+                    </div>
+
+                    <div class="account-field">
+                        <label asp-for="PhoneNumber" class="account-label"></label>
+                        <div class="account-input-group">
+                            <input asp-for="PhoneNumber" class="account-input" placeholder="01x-xxxxxxx">
+                            <button type="button" data-otp="/Account/SendRegisterOtp" class="account-btn-outline-blue">Send OTP</button>
+                        </div>
+                        <span id="otpStatus" style="font-size: 12px; font-weight: 600;"></span>
+                        <span asp-validation-for="PhoneNumber" class="account-error"></span>
+                    </div>
+
+                    <div class="account-field">
+                        <label asp-for="OtpCode" class="account-label"></label>
+                        <input asp-for="OtpCode" class="account-input" placeholder="6-digit OTP" maxlength="6">
+                        <span asp-validation-for="OtpCode" class="account-error"></span>
+                    </div>
+
+                    <div class="account-field account-field-full">
+                        <label asp-for="Photo" class="account-label"></label>
+                        <div class="account-upload-box">
+                            <label class="upload">
+                                <small>Click or Drag Photo here...</small>
+                                <input asp-for="Photo" accept="image/jpeg,image/png" hidden>
+                                <img src="/images/photo.jpg" alt="Profile preview">
+                            </label>
+                            <div>
+                                <p style="margin: 0 0 10px; font-size: 13px; color: #64748b;">Upload a JPG or PNG photo, or capture one using your webcam.</p>
+                                <button type="button" data-camera class="account-btn-outline-blue">📷 Camera</button>
+                            </div>
+                        </div>
+                        <span asp-validation-for="Photo" class="account-error"></span>
+                    </div>
+                </div>
+
+                <div class="account-section-title">✈️ Travel Information</div>
+
+                <div class="account-grid">
+                    <div class="account-field">
+                        <label asp-for="IC" class="account-label"></label>
+                        <input asp-for="IC" class="account-input" placeholder="000000-00-0000">
+                        <span asp-validation-for="IC" class="account-error"></span>
+                    </div>
+
+                    <div class="account-field">
+                        <label asp-for="PassportNo" class="account-label"></label>
+                        <input asp-for="PassportNo" class="account-input" placeholder="Passport number">
+                        <span asp-validation-for="PassportNo" class="account-error"></span>
+                    </div>
+
+                    <div class="account-field">
+                        <label asp-for="PassportExpiry" class="account-label"></label>
+                        <input asp-for="PassportExpiry" class="account-input">
+                        <span asp-validation-for="PassportExpiry" class="account-error"></span>
+                    </div>
+                </div>
+
+                <div class="account-actions">
+                    <button type="submit" class="account-btn-primary">Register</button>
+                    <button type="reset" class="account-btn-secondary">Reset</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="account-card-footer">
+            <span>Already have an account?</span>
+            <a href="/Account/Login" class="account-link">Login here</a>
+        </div>
     </div>
-    <span asp-validation-for="PhoneNumber"></span>
-
-    <label asp-for="OtpCode"></label>
-    <input asp-for="OtpCode" maxlength="6">
-    <span asp-validation-for="OtpCode"></span>
-
-    <label asp-for="Photo"></label>
-    <div>
-        <label class="upload">
-            <small>Click or Drag Photo here...</small>
-            <input asp-for="Photo" accept="image/jpeg,image/png" hidden>
-            <img src="/images/photo.jpg">
-        </label>
-        <br>
-        <button type="button" data-camera>📷 Camera</button>
-    </div>
-    <span asp-validation-for="Photo"></span>
-
-    <!-- 2️⃣ Travel Information Section -->
-    <div class="form-title">Travel Information</div>
-
-    <label asp-for="IC"></label>
-    <input asp-for="IC" placeholder="000000-00-0000">
-    <span asp-validation-for="IC"></span>
-
-    <label asp-for="PassportNo"></label>
-    <input asp-for="PassportNo">
-    <span asp-validation-for="PassportNo"></span>
-
-    <label asp-for="PassportExpiry"></label>
-    <input asp-for="PassportExpiry">
-    <span asp-validation-for="PassportExpiry"></span>
-
-    <section>
-        <button>Register</button>
-        <button type="reset">Reset</button>
-    </section>
-</form>
+</div>
 
 @section foot {
     <script>

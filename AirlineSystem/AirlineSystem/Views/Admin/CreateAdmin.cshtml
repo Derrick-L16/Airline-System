@@ -1,0 +1,52 @@
+@model CreateAdminVM
+
+@{
+    ViewBag.Title = "Admin | Create Admin";
+}
+
+<div class="account-container">
+    <div class="account-card">
+        <div class="account-card-header">
+            <div>
+                <span class="account-badge">🛡️ Master Admin</span>
+                <h2 class="account-card-title">Create Admin Account</h2>
+                <p class="account-card-subtitle">Add a new administrator account to manage flights, users, and support queries.</p>
+            </div>
+        </div>
+
+        <div class="account-card-body">
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="account-validation-summary"></div>
+
+                <div class="account-field">
+                    <label asp-for="Email" class="account-label"></label>
+                    <input asp-for="Email" class="account-input" placeholder="admin@example.com" autofocus>
+                    <span asp-validation-for="Email" class="account-error"></span>
+                </div>
+
+                <div class="account-field">
+                    <label asp-for="Name" class="account-label"></label>
+                    <input asp-for="Name" class="account-input" placeholder="Admin name">
+                    <span asp-validation-for="Name" class="account-error"></span>
+                </div>
+
+                <div class="account-field">
+                    <label asp-for="Password" class="account-label"></label>
+                    <input asp-for="Password" class="account-input" placeholder="Minimum 5 characters">
+                    <span asp-validation-for="Password" class="account-error"></span>
+                </div>
+
+                <div class="account-field">
+                    <label asp-for="Confirm" class="account-label"></label>
+                    <input asp-for="Confirm" class="account-input" placeholder="Confirm password">
+                    <span asp-validation-for="Confirm" class="account-error"></span>
+                </div>
+
+                <div class="account-actions">
+                    <button type="submit" class="account-btn-primary">Create Admin</button>
+                    <a href="/Admin/UserManagement" class="account-btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

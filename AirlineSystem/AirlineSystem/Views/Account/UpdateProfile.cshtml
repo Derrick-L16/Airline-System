@@ -1,57 +1,99 @@
 ﻿@model UpdateProfileVM
 
 @{
-    ViewBag.Title = "Account | Update Profile";
+    ViewBag.Title = "Account | Profile";
+    var isMember = User.IsInRole("Member");
 }
 
-<form class="form" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="ModelOnly"></div>
+<div class="account-container-wide">
+    <div class="account-card">
+        <div class="account-card-header">
+            <div>
+                <span class="account-badge">@(isMember ? "👤 Member Profile" : "🛡️ Admin Profile")</span>
+                <h2 class="account-card-title">Update Profile</h2>
+                <p class="account-card-subtitle">
+                    @(isMember
+                        ? "Keep your personal details and travel documents up to date for seamless check-in."
+                        : "Update your administrator display name or manage your account password.")
+                </p>
+            </div>
+        </div>
 
-    <!-- Personal Information Section -->
-    <div class="form-title">Personal Information</div>
+        <div class="account-card-body">
+            <form method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="account-validation-summary"></div>
 
-    <label asp-for="Email"></label>
-    <b>@Model.Email</b>
-    <br>
+                <div class="account-section-title">👤 Personal Information</div>
 
-    <label asp-for="Name"></label>
-    <input asp-for="Name" autofocus>
-    <span asp-validation-for="Name"></span>
+                <div class="account-grid">
+                    <div class="account-field">
+                        <label asp-for="Email" class="account-label"></label>
+                        <div class="account-readonly">@Model.Email</div>
+                    </div>
 
-    <label asp-for="PhoneNumber"></label>
-    <input asp-for="PhoneNumber">
-    <span asp-validation-for="PhoneNumber"></span>
+                    <div class="account-field">
+                        <label asp-for="Name" class="account-label"></label>
+                        <input asp-for="Name" class="account-input" autofocus>
+                        <span asp-validation-for="Name" class="account-error"></span>
+                    </div>
 
-    <label asp-for="Photo"></label>
-    <div>
-        <label class="upload">
-            <small>Click or Drag Photo...</small>
-            <input asp-for="Photo" accept="image/jpeg,image/png" hidden>
-            <img src="/images/photo.jpg">
-        </label>
-        <br>
-        <button type="button" data-camera>📷 Camera</button>
+                    @if (isMember)
+                    {
+                        <div class="account-field account-field-full">
+                            <label asp-for="PhoneNumber" class="account-label"></label>
+                            <input asp-for="PhoneNumber" class="account-input">
+                            <span asp-validation-for="PhoneNumber" class="account-error"></span>
+                        </div>
+
+                        <div class="account-field account-field-full">
+                            <label asp-for="Photo" class="account-label"></label>
+                            <div class="account-upload-box">
+                                <label class="upload">
+                                    <small>Click or Drag Photo...</small>
+                                    <input asp-for="Photo" accept="image/jpeg,image/png" hidden>
+                                    <img src="@(!string.IsNullOrEmpty(Model.PhotoURL) ? $"/photos/{Model.PhotoURL}" : "/images/photo.jpg")" alt="Profile preview">
+                                </label>
+                                <div>
+                                    <p style="margin: 0 0 10px; font-size: 13px; color: #64748b;">Upload a new JPG or PNG photo, or take a new photo using your webcam.</p>
+                                    <button type="button" data-camera class="account-btn-outline-blue">📷 Camera</button>
+                                </div>
+                            </div>
+                            <span asp-validation-for="Photo" class="account-error"></span>
+                        </div>
+                    }
+                </div>
+
+                @if (isMember)
+                {
+                    <div class="account-section-title">✈️ Travel Information</div>
+
+                    <div class="account-grid">
+                        <div class="account-field">
+                            <label asp-for="IC" class="account-label"></label>
+                            <input asp-for="IC" class="account-input" placeholder="000000-00-0000">
+                            <span asp-validation-for="IC" class="account-error"></span>
+                        </div>
+
+                        <div class="account-field">
+                            <label asp-for="PassportNo" class="account-label"></label>
+                            <input asp-for="PassportNo" class="account-input">
+                            <span asp-validation-for="PassportNo" class="account-error"></span>
+                        </div>
+
+                        <div class="account-field">
+                            <label asp-for="PassportExpiry" class="account-label"></label>
+                            <input asp-for="PassportExpiry" class="account-input">
+                            <span asp-validation-for="PassportExpiry" class="account-error"></span>
+                        </div>
+                    </div>
+                }
+
+                <div class="account-actions">
+                    <button type="submit" class="account-btn-primary">Update</button>
+                    <button type="reset" class="account-btn-secondary">Reset</button>
+                    <button type="button" data-post="/Account/SendUpdatePasswordEmail" class="account-btn-outline-blue">🔑 Send Password Update Email</button>
+                </div>
+            </form>
+        </div>
     </div>
-    <span asp-validation-for="Photo"></span>
-
-    <!-- Travel Information Section -->
-    <div class="form-title">Travel Information</div>
-
-    <label asp-for="IC"></label>
-    <input asp-for="IC" placeholder="000000-00-0000">
-    <span asp-validation-for="IC"></span>
-
-    <label asp-for="PassportNo"></label>
-    <input asp-for="PassportNo">
-    <span asp-validation-for="PassportNo"></span>
-
-    <label asp-for="PassportExpiry"></label>
-    <input asp-for="PassportExpiry">
-    <span asp-validation-for="PassportExpiry"></span>
-
-    <section>
-        <button>Update</button>
-        <button type="reset">Reset</button>
-        <button type="button" data-post="/Account/ResetPassword">Change Password</button>
-    </section>
-</form>
+</div>

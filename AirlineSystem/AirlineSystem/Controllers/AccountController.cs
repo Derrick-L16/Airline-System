@@ -289,22 +289,46 @@ public class AccountController(DB db,
         return View(vm);
     }
 
+    // POST: Account/SendUpdatePasswordEmail
+    [Authorize]
+    [HttpPost]
+    public IActionResult SendUpdatePasswordEmail()
+    {
+        var u = db.Users.FirstOrDefault(u => u.Email == User.Identity!.Name);
+        if (u == null) return RedirectToAction("Index", "Home");
+
+        string token = Guid.NewGuid().ToString("n");
+        cache.Set($"reset_{token}", u.Email, TimeSpan.FromMinutes(15));
+
+        SendResetPasswordEmail(u, token);
+
+        TempData["Info"] = $"A password update link has been sent to {u.Email}.";
+        var referer = Request.Headers.Referer.ToString();
+        if (!string.IsNullOrEmpty(referer) && Url.IsLocalUrl(new Uri(referer).PathAndQuery))
+        {
+            return Redirect(referer);
+        }
+        return RedirectToAction("UpdateProfile");
+    }
+
     // GET: Account/UpdatePassword
+    [Authorize]
     public IActionResult UpdatePassword()
     {
         return View();
     }
 
     // POST: Account/UpdatePassword
+    [Authorize]
     [HttpPost]
     public IActionResult UpdatePassword(UpdatePasswordVM vm)
     {
         // Get user (admin or member) record based on email (PK)
-        var m = db.Members.FirstOrDefault(m => m.Email == User.Identity!.Name);
-        if (m == null) return RedirectToAction("Index", "Home");
+        var u = db.Users.FirstOrDefault(u => u.Email == User.Identity!.Name);
+        if (u == null) return RedirectToAction("Index", "Home");
 
         // If current password not matched
-        if (!hp.VerifyPassword(m.Hash, vm.Current))
+        if (!hp.VerifyPassword(u.Hash, vm.Current))
         {
             ModelState.AddModelError("Current", "Current Password not matched.");
         }
@@ -312,7 +336,7 @@ public class AccountController(DB db,
         if (ModelState.IsValid)
         {
             // Update user password (hash)
-            m.Hash = hp.HashPassword(vm.New);
+            u.Hash = hp.HashPassword(vm.New);
             db.SaveChanges();
 
             TempData["Info"] = "Password updated.";
@@ -357,64 +381,88 @@ public class AccountController(DB db,
     }
 
     // GET: Account/UpdateProfile
-    [Authorize(Roles = "Member")]
+    [Authorize]
     public IActionResult UpdateProfile()
     {
-        // Get member record based on signed-in user's email
-        var m = db.Members.FirstOrDefault(m => m.Email == User.Identity!.Name);
-        if (m == null) return RedirectToAction("Index", "Home");
+        // Get user (admin or member) record based on signed-in user's email
+        var u = db.Users.FirstOrDefault(u => u.Email == User.Identity!.Name);
+        if (u == null) return RedirectToAction("Index", "Home");
 
         var vm = new UpdateProfileVM
         {
-            Email = m.Email,
-            Name = m.Name,
-            PhotoURL = m.PhotoURL,
-            PhoneNumber = m.PhoneNumber,
-            IC = m.IC,
-            PassportNo = m.PassportNo,
-            PassportExpiry = m.PassportExpiry,
+            Email = u.Email,
+            Name = u.Name,
         };
+
+        if (u is Member m)
+        {
+            vm.PhotoURL = m.PhotoURL;
+            vm.PhoneNumber = m.PhoneNumber;
+            vm.IC = m.IC;
+            vm.PassportNo = m.PassportNo;
+            vm.PassportExpiry = m.PassportExpiry;
+        }
 
         return View(vm);
     }
 
     // POST: Account/UpdateProfile
-    [Authorize(Roles = "Member")]
+    [Authorize]
     [HttpPost]
     public IActionResult UpdateProfile(UpdateProfileVM vm)
     {
-        // Get member record based on email (PK)
-        var m = db.Members.FirstOrDefault(m => m.Email == User.Identity!.Name); ;
-        if (m == null) return RedirectToAction("Index", "Home");
+        // Get user (admin or member) record based on email (PK)
+        var u = db.Users.FirstOrDefault(u => u.Email == User.Identity!.Name);
+        if (u == null) return RedirectToAction("Index", "Home");
 
-        if (vm.Photo != null)
+        if (u is Member m)
         {
-            var err = hp.ValidatePhoto(vm.Photo);
-            if (err != "") ModelState.AddModelError("Photo", err);
-        }
-
-        if (ModelState.IsValid)
-        {
-            m.Name = vm.Name;
-            m.PhoneNumber = vm.PhoneNumber;
-            m.IC = vm.IC;
-            m.PassportNo = vm.PassportNo;
-            m.PassportExpiry = vm.PassportExpiry;
+            if (string.IsNullOrWhiteSpace(vm.PhoneNumber))
+            {
+                ModelState.AddModelError("PhoneNumber", "The Phone Number field is required.");
+            }
 
             if (vm.Photo != null)
             {
-                hp.DeletePhoto(m.PhotoURL, "photos");
-                m.PhotoURL = hp.SavePhoto(vm.Photo, "photos");
+                var err = hp.ValidatePhoto(vm.Photo);
+                if (err != "") ModelState.AddModelError("Photo", err);
             }
 
-            db.SaveChanges();
+            if (ModelState.IsValid)
+            {
+                m.Name = vm.Name;
+                m.PhoneNumber = vm.PhoneNumber!;
+                m.IC = vm.IC ?? m.IC;
+                m.PassportNo = vm.PassportNo;
+                m.PassportExpiry = vm.PassportExpiry;
 
-            TempData["Info"] = "Profile updated.";
-            return RedirectToAction();
+                if (vm.Photo != null)
+                {
+                    hp.DeletePhoto(m.PhotoURL, "photos");
+                    m.PhotoURL = hp.SavePhoto(vm.Photo, "photos");
+                }
+
+                db.SaveChanges();
+
+                TempData["Info"] = "Profile updated.";
+                return RedirectToAction();
+            }
+
+            vm.PhotoURL = m.PhotoURL;
+        }
+        else
+        {
+            if (ModelState.IsValid)
+            {
+                u.Name = vm.Name;
+                db.SaveChanges();
+
+                TempData["Info"] = "Profile updated.";
+                return RedirectToAction();
+            }
         }
 
-        vm.Email = m.Email;
-        vm.PhotoURL = m.PhotoURL;
+        vm.Email = u.Email;
         return View(vm);
     }
 
@@ -489,8 +537,11 @@ public class AccountController(DB db,
     [Authorize(Roles = "Admin")]
     public IActionResult Block(string email)
     {
+        var isMaster = string.Equals(User.Identity?.Name, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
         var u = db.Users.FirstOrDefault(u => u.Email == email);
-        if (u != null && u.Role != "Admin") // Prevent Blocking another admin
+        var isTargetMaster = string.Equals(u?.Email, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
+
+        if (u != null && !isTargetMaster && (u.Role != "Admin" || isMaster))
         {
             u.Status = "Blocked";
             db.SaveChanges();
@@ -504,8 +555,10 @@ public class AccountController(DB db,
     [Authorize(Roles = "Admin")]
     public IActionResult Unblock(string email)
     {
+        var isMaster = string.Equals(User.Identity?.Name, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
         var u = db.Users.FirstOrDefault(u => u.Email == email);
-        if (u != null)
+
+        if (u != null && (u.Role != "Admin" || isMaster))
         {
             u.Status = null;
             db.SaveChanges();
@@ -527,20 +580,23 @@ public class AccountController(DB db,
 
         var path = u switch
         {
-            // Admin => Path.Combine(en.WebRootPath, "images", "admin.jpg"), // DreameJet Logo
-            Member m => Path.Combine(en.WebRootPath, "photos", m.PhotoURL),
+            Admin => Path.Combine(en.WebRootPath, "images", "dreamejet-logo.png"),
+            Member m when !string.IsNullOrEmpty(m.PhotoURL) => Path.Combine(en.WebRootPath, "photos", m.PhotoURL),
             _ => "",
         };
 
-        if (System.IO.File.Exists(path))
+        var hasPhoto = !string.IsNullOrEmpty(path) && System.IO.File.Exists(path);
+        if (hasPhoto)
         {
             var att = new Attachment(path);
             att.ContentId = "photo";
             mail.Attachments.Add(att);
         }
 
+        var imgHtml = hasPhoto ? "<img src='cid:photo' style='width: 200px; height: 200px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 8px;'><br>" : "";
+
         mail.Body = $@"
-        <img src='cid:photo' style='width: 200px; height: 200px; border: 1px solid #333'>
+        {imgHtml}
         <p>Dear {u.Name},</p>
         <p>We received a request to reset your password.</p>
         <p>
