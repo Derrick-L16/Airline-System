@@ -4,7 +4,7 @@
     ViewBag.Title = "Admin | Add Airport";
 }
 
-<form class="form" method="post">
+<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">📍 Flight operations</span><h2 class="dj-title">Add an airport</h2><p class="dj-subtitle">Add a new airport to the available flight routes.</p></div><form class="form dj-card" method="post">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly"></div>
 
@@ -24,4 +24,4 @@
         <button type="submit">Add Airport</button>
         <button type="reset">Reset</button>
     </section>
-</form>
+</form></div>

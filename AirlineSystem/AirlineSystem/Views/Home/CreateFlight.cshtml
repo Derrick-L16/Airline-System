@@ -4,8 +4,8 @@
     ViewBag.Title = "Admin | Create Flight";
 }
 
-<div class="flight-tools">
-    <form class="form" method="post">
+<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">✈️ Flight operations</span><h2 class="dj-title">Create flights</h2><p class="dj-subtitle">Add one flight or manage multiple flights in a batch.</p></div><div class="flight-tools">
+    <form class="form dj-card" method="post">
         <div asp-validation-summary="ModelOnly"></div>
         <div class="form-title">Flight Details</div>
 
@@ -34,11 +34,11 @@
         <span asp-validation-for="ArrivalAirportId"></span>
 
         <label asp-for="DepartureTime"></label>
-        <input asp-for="DepartureTime" type="datetime-local">
+        <input asp-for="DepartureTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")">
         <span asp-validation-for="DepartureTime"></span>
 
         <label asp-for="ArrivalTime"></label>
-        <input asp-for="ArrivalTime" type="datetime-local">
+        <input asp-for="ArrivalTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")">
         <span asp-validation-for="ArrivalTime"></span>
 
         <div class="form-title">Fare</div>
@@ -53,7 +53,7 @@
         </section>
     </form>
 
-    <form class="form bulk-flight-form" asp-action="BulkFlights" method="post">
+    <form class="form bulk-flight-form dj-card" asp-action="BulkFlights" method="post">
         <div class="form-title">Batch Flight Operations</div>
         <p>Paste one comma-separated row per line. All rows are validated before any change is saved.</p>
 
@@ -76,7 +76,7 @@
             <button type="reset">Clear</button>
         </section>
     </form>
-</div>
+</div></div>
 
 @section head {
     <style>

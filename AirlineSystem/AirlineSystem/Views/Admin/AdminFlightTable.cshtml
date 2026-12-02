@@ -5,7 +5,7 @@
     ViewBag.Title = "Admin | Manage Flights";
 }
 
-<p>@Model.TotalFlights flight@(Model.TotalFlights == 1 ? "" : "s") available.</p>
+<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">✈️ Flight operations</span><h2 class="dj-title">Manage flights</h2><p class="dj-subtitle">@Model.TotalFlights flight@(Model.TotalFlights == 1 ? "" : "s") available.</p></div>
 
 @if (!Model.Flights.Any())
 {
@@ -13,7 +13,7 @@
 }
 else
 {
-    <table class="table">
+    <div class="dj-card dj-table-wrap"><table>
         <thead>
             <tr>
                 <th>Flight</th>
@@ -37,7 +37,7 @@ else
                 </tr>
             }
         </tbody>
-    </table>
+    </table></div>
 
     <ul class="pager">
         <li class="previous @(Model.Page <= 1 ? "disabled" : "")">
@@ -62,4 +62,4 @@ else
             }
         </li>
     </ul>
-}
+}</div>

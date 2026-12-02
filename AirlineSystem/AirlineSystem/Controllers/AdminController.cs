@@ -412,6 +412,8 @@ public class AdminController(DB db, Helper hp) : Controller
 
     private void ValidateAdminFlight(AdminFlightDetailVM vm)
     {
+        if (vm.TravelDate.HasValue && vm.TravelDate.Value < DateOnly.FromDateTime(DateTime.Today))
+            ModelState.AddModelError(nameof(vm.TravelDate), "Travel date cannot be earlier than today.");
         if (!db.Airports.Any(a => a.AirportId == vm.DepartureAirportId && a.CountryId == vm.DepartureCountryId))
             ModelState.AddModelError(nameof(vm.DepartureAirportId), "Select an airport in the departure country.");
         if (!db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId && a.CountryId == vm.DestinationCountryId))

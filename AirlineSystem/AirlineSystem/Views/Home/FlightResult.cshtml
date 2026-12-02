@@ -3,8 +3,8 @@
     ViewBag.Title = "Available Flights";
 }
 
-<div class="container mt-5">
-    <h1>Available Flights</h1>
+<div class="dj-page">
+    <div class="dj-hero"><span class="dj-kicker">✈️ Flight search</span><h2 class="dj-title">Available flights</h2><p class="dj-subtitle">Choose the option that works best for your trip.</p></div>
 
     @if (!Model.Flights.Any())
     {
@@ -12,7 +12,7 @@
     }
     else
     {
-        <table class="table">
+        <div class="dj-card dj-table-wrap"><table class="flight-results-table">
             <thead>
                 <tr><th>Flight</th><th>Route</th><th>Departure</th><th>Arrival</th><th>Price</th><th></th></tr>
             </thead>
@@ -20,12 +20,12 @@
                 @foreach (var flight in Model.Flights)
                 {
                     <tr>
-                        <td>@flight.FlightCompany.CompanyName @flight.FlightNumber</td>
-                        <td>@flight.DepartureAirport.AirportName → @flight.ArrivalAirport.AirportName</td>
-                        <td>@flight.DepartureTime.ToString("g")</td>
-                        <td>@flight.ArrivalTime.ToString("g")</td>
-                        <td>RM @flight.BasePrice.ToString("N2")</td>
-                        <td>
+                        <td class="flight-name"><strong>@flight.FlightCompany.CompanyName</strong><br /><span>@flight.FlightNumber</span></td>
+                        <td class="flight-route">@flight.DepartureAirport.AirportName <span>→</span> @flight.ArrivalAirport.AirportName</td>
+                        <td class="flight-time">@flight.DepartureTime.ToString("dd MMM yyyy")<br /><strong>@flight.DepartureTime.ToString("h:mm tt")</strong></td>
+                        <td class="flight-time">@flight.ArrivalTime.ToString("dd MMM yyyy")<br /><strong>@flight.ArrivalTime.ToString("h:mm tt")</strong></td>
+                        <td class="flight-price">RM @flight.BasePrice.ToString("N2")</td>
+                        <td class="booking-action">
                             @if (User.IsInRole("Member"))
                             {
                                 <a class="btn btn-primary" asp-action="InputPassengerDetails" asp-route-flightId="@flight.FlightId" asp-route-pax="@Model.Search.Pax">Book Flight</a>
@@ -34,7 +34,7 @@
                     </tr>
                 }
             </tbody>
-        </table>
+        </table></div>
     }
 
     <a asp-action="Index" class="btn btn-secondary">Change search</a>
