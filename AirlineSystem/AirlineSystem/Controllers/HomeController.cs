@@ -881,7 +881,7 @@ public class HomeController(DB db,
     {
         ViewBag.Airports = db.Airports
             .OrderBy(a => a.AirportName)
-            .Select(a => new SelectListItem($"{a.AirportName} (ID: {a.AirportId})", a.AirportId.ToString()))
+            .Select(a => new SelectListItem(a.AirportName, a.AirportId.ToString()))
             .ToList();
 
         ViewBag.FlightCompanies = db.FlightCompanies

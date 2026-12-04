@@ -28,8 +28,9 @@
             @if (User.IsInRole("Admin"))
             {
                 <a href="/Admin/AdminFlightTable" class="nav-tab @(currentPath == "/admin/adminflighttable" ? "active" : "")" aria-current="@(currentPath == "/admin/adminflighttable" ? "page" : null)">Main</a>
-                <a href="/Home/CreateFlight" class="nav-tab @(currentPath == "/home/createflight" ? "active" : "")" aria-current="@(currentPath == "/home/createflight" ? "page" : null)">Create Flight</a>
-                <a href="/Home/AddAirport" class="nav-tab @(currentPath == "/home/addairport" ? "active" : "")" aria-current="@(currentPath == "/home/addairport" ? "page" : null)">Add Airport</a>
+                <a href="/Home/CreateFlight" class="nav-tab @(currentPath == "/home/createflight" ? "active" : "")" aria-current="@(currentPath == "/home/createflight" ? "page" : null)">Flight Management</a>
+                <a href="/Home/AddAirport" class="nav-tab @(currentPath == "/home/addairport" ? "active" : "")" aria-current="@(currentPath == "/home/addairport" ? "page" : null)">Airport Management</a>
+                <a href="/Admin/Summary" class="nav-tab @(currentPath == "/admin/summary" ? "active" : "")" aria-current="@(currentPath == "/admin/summary" ? "page" : null)">Summary</a>
                 <a href="/Admin/UserManagement" class="nav-tab @(currentPath == "/admin/usermanagement" ? "active" : "")" aria-current="@(currentPath == "/admin/usermanagement" ? "page" : null)">User Management</a>
                 <a href="/Admin/Queries" class="nav-tab @(currentPath == "/admin/queries" ? "active" : "")" aria-current="@(currentPath == "/admin/queries" ? "page" : null)">Reply Queries</a>
             }

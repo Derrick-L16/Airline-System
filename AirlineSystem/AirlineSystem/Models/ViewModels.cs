@@ -234,6 +234,19 @@ public class AdminFlightTableVM
     public int Page { get; set; }
     public int PageCount { get; set; }
     public int TotalFlights { get; set; }
+    public int TotalAvailableFlights { get; set; }
+    public string SearchBy { get; set; } = "DepartureCountry";
+    public string SearchTerm { get; set; } = "";
+    public bool IsFiltered => !string.IsNullOrWhiteSpace(SearchTerm);
+}
+
+public class AdminSummaryVM
+{
+    public List<string> BookingMonthLabels { get; set; } = [];
+    public List<int> BookingMonthCounts { get; set; } = [];
+    public List<string> PopularRouteLabels { get; set; } = [];
+    public List<int> PopularRouteCounts { get; set; } = [];
+    public int TotalBookings { get; set; }
 }
 
 public class AdminFlightDetailVM

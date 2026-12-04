@@ -80,10 +80,21 @@
 
 @section head {
     <style>
-        .flight-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
-        .bulk-flight-form textarea { box-sizing: border-box; min-height: 22rem; resize: vertical; width: 100%; font-family: Consolas, monospace; font-size: .85rem; }
-        .bulk-flight-form small { display: block; margin-top: .5rem; color: #555; }
-        .bulk-errors { color: #b42318; margin: 0 0 1rem; padding-left: 1.25rem; }
+        .flight-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+        .flight-tools .dj-card { padding: 26px; }
+        .flight-tools .form-title { padding-bottom: 12px; margin: 0 0 18px; border-bottom: 1px solid #eef2f7; color: #1e293b; font-size: 17px; }
+        .flight-tools .form-title:not(:first-of-type) { margin-top: 26px; }
+        .flight-tools label { margin-top: 15px; }
+        .flight-tools label:first-of-type { margin-top: 0; }
+        .flight-tools input, .flight-tools select { min-height: 44px; }
+        .flight-tools .field-validation-error { display: block; margin-top: 5px; font-size: 12px; }
+        .flight-tools section { display: flex; gap: 10px; margin-top: 24px; }
+        .flight-tools button[type="reset"] { background: #f8fafc; color: #3a8ef6; border: 1px solid #cbd5e1; }
+        .flight-tools button[type="reset"]:hover { background: #eff6ff; }
+        .bulk-flight-form > p { margin: -6px 0 20px; color: #64748b; font-size: 13px; line-height: 1.5; }
+        .bulk-flight-form textarea { box-sizing: border-box; min-height: 332px; resize: vertical; width: 100%; font-family: Consolas, monospace; font-size: .82rem; line-height: 1.45; }
+        .bulk-flight-form small { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; color: #64748b; font-size: 12px; line-height: 1.5; }
+        .bulk-errors { color: #b42318; margin: 0 0 16px; padding-left: 1.25rem; font-size: 13px; }
         @@media (max-width: 800px) { .flight-tools { grid-template-columns: 1fr; } }
     </style>
 }
