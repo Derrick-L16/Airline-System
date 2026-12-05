@@ -71,6 +71,14 @@ header::after {
     padding: 8px 18px;
     border-radius: 24px;
     border: 1px solid #e2e8f0;
+    transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.header-user-info:hover,
+a.header-user-info.active {
+    background: #fff8fb;
+    border-color: #f9a8d4;
+    box-shadow: 0 2px 8px rgba(236, 72, 153, 0.12);
 }
 
 .header-user-name {
@@ -123,8 +131,26 @@ header::after {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 16px;
+    gap: 12px;
     min-width: 0;
+}
+
+.header-logout-btn {
+    padding: 8px 16px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #be185d;
+    background: #fff1f5;
+    border: 1px solid #fecdd3;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.header-logout-btn:hover {
+    background: #ffe4ec;
+    border-color: #fda4af;
+    color: #9f1239;
 }
 
 header a {

@@ -11,89 +11,106 @@
 @Html.Hidden("sort", "", new { form = "f" })
 @Html.Hidden("dir", "", new { form = "f" })
 
-<p>
-    @Model.Count() of @Model.TotalItemCount user(s) |
-    Page @Model.PageNumber of @Model.PageCount
+<p class="user-meta">
+    @Model.Count() of @Model.TotalItemCount user(s) &middot; Page @Model.PageNumber of @Model.PageCount
 </p>
 
-<table class="table">
-    <tr>
-        @foreach (var f in fields)
-        {
-            string d = "asc";
-            string c = "";
+@if (!Model.Any())
+{
+    <div class="dj-card">
+        <p style="margin: 0; color: #64748b;">No users match this filter.</p>
+    </div>
+}
+else
+{
+    <div class="dj-card dj-table-wrap">
+        <table class="user-table">
+            <thead>
+                <tr>
+                    @foreach (var f in fields)
+                    {
+                        string d = "asc";
+                        string c = "";
 
-            if (f == ViewBag.Sort)
-            {
-                d = ViewBag.Dir == "des" ? "asc" : "des";
-                c = ViewBag.Dir;
-            }
-
-            <th>
-                <a data-ajax="true"
-                   data-ajax-update="#target"
-                   data-ajax-loading="#loader"
-                   href="?name=@ViewBag.Name&role=@ViewBag.Role&sort=@f&dir=@d" class="@c">@f</a>
-            </th>
-        }
-        <th>Action</th>
-    </tr>
-
-    @foreach (var u in Model)
-    {
-        <tr onclick="location.href='/Account/Detail?id=@u.Id'" style="cursor: pointer;">
-            <td>@u.Email</td>
-            <td>@u.Name</td>
-            <td>@u.Role</td>
-            <td>
-                @if (u.Status == "Blocked")
-                {
-                    <span class="blocked">Blocked</span>
-                }
-                else
-                {
-                    <span class="active">Active</span>
-                }
-            </td>
-            <td onclick="event.stopPropagation()">
-                @if (u.Role == "Member")
-                {
-                    if (u.Status == "Blocked")
-                    {
-                        <button data-post="/Account/Unblock?email=@u.Email">Unblock</button>
-                    }
-                    else
-                    {
-                        <button data-post="/Account/Block?email=@u.Email">Block</button>
-                    }
-                }
-                else if (u.Role == "Admin" && isMaster)
-                {
-                    var isTargetMaster = string.Equals(u.Email, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
-                    <a href="/Admin/EditAdmin?id=@u.Id" class="btn" style="text-decoration: none; display: inline-block; padding: 4px 10px; font-size: 13px;">Edit</a>
-                    @if (isTargetMaster)
-                    {
-                        <span class="account-badge" style="margin-left: 6px;">Master</span>
-                    }
-                    else
-                    {
-                        if (u.Status == "Blocked")
+                        if (f == ViewBag.Sort)
                         {
-                            <button data-post="/Account/Unblock?email=@u.Email">Unblock</button>
+                            d = ViewBag.Dir == "des" ? "asc" : "des";
+                            c = ViewBag.Dir;
                         }
-                        else
-                        {
-                            <button data-post="/Account/Block?email=@u.Email">Block</button>
-                        }
-                        <form method="post" action="/Admin/DeleteAdmin?id=@u.Id" style="display: inline;" onsubmit="return confirm('Delete admin @u.Email?');">
-                            <button type="submit" style="background: #dc2626; color: #fff; border: 1px solid #b91c1c; padding: 4px 10px; border-radius: 3px; cursor: pointer;">Delete</button>
-                        </form>
+
+                        <th>
+                            <a data-ajax="true"
+                               data-ajax-update="#target"
+                               data-ajax-loading="#loader"
+                               href="?name=@ViewBag.Name&role=@ViewBag.Role&sort=@f&dir=@d" class="@c">@f</a>
+                        </th>
                     }
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr onclick="location.href='/Account/Detail?id=@u.Id'">
+                        <td>@u.Email</td>
+                        <td>@u.Name</td>
+                        <td>
+                            <span class="account-badge @(u.Role == "Member" ? "account-badge-pink" : "")">@u.Role</span>
+                        </td>
+                        <td>
+                            @if (u.Status == "Blocked")
+                            {
+                                <span class="account-badge account-badge-danger">Blocked</span>
+                            }
+                            else
+                            {
+                                <span class="account-badge account-badge-success">Active</span>
+                            }
+                        </td>
+                        <td onclick="event.stopPropagation()">
+                            <div class="user-actions">
+                                @if (u.Role == "Member")
+                                {
+                                    if (u.Status == "Blocked")
+                                    {
+                                        <button type="button" class="btn-sm btn-success" data-post="/Account/Unblock?email=@u.Email">Unblock</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn-sm btn-danger" data-post="/Account/Block?email=@u.Email">Block</button>
+                                    }
+                                }
+                                else if (u.Role == "Admin" && isMaster)
+                                {
+                                    var isTargetMaster = string.Equals(u.Email, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
+                                    <a href="/Admin/EditAdmin?id=@u.Id" class="btn secondary btn-sm">Edit</a>
+                                    @if (isTargetMaster)
+                                    {
+                                        <span class="account-badge">Master</span>
+                                    }
+                                    else
+                                    {
+                                        if (u.Status == "Blocked")
+                                        {
+                                            <button type="button" class="btn-sm btn-success" data-post="/Account/Unblock?email=@u.Email">Unblock</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn-sm btn-danger" data-post="/Account/Block?email=@u.Email">Block</button>
+                                        }
+                                        <form method="post" action="/Admin/DeleteAdmin?id=@u.Id" style="display: inline; margin: 0;" onsubmit="return confirm('Delete admin @u.Email?');">
+                                            <button type="submit" class="btn-sm btn-danger">Delete</button>
+                                        </form>
+                                    }
+                                }
+                            </div>
+                        </td>
+                    </tr>
                 }
-            </td>
-        </tr>
-    }
-</table>
+            </tbody>
+        </table>
+    </div>
+}
 
 @{
     var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
@@ -110,8 +127,10 @@
     };
 }
 
-@Html.PagedListPager(
-    Model,
-    p => $"?name={ViewBag.Name}&role={ViewBag.Role}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
-    PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
-)
+<div class="user-pager">
+    @Html.PagedListPager(
+        Model,
+        p => $"?name={ViewBag.Name}&role={ViewBag.Role}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
+    )
+</div>

@@ -37,7 +37,7 @@
             else
             {
                 <a href="/" class="nav-tab @(currentPath == "/" || currentPath == "/home/index" ? "active" : "")" aria-current="@(currentPath == "/" || currentPath == "/home/index" ? "page" : null)">Main</a>
-                <a href="/Home/Contact" class="nacv-tab @(currentPath == "/home/contact" ? "active" : "")">Contact Us</a>
+                <a href="/Home/Contact" class="nav-tab @(currentPath == "/home/contact" ? "active" : "")">Contact Us</a>
                 @if (User.IsInRole("Member"))
                 {
                     <a href="/Home/Orders" class="nav-tab @(currentPath == "/home/orders" ? "active" : "")" aria-current="@(currentPath == "/home/orders" ? "page" : null)">Orders</a>
@@ -46,15 +46,7 @@
                 }
             }
 
-            @if (User.Identity!.IsAuthenticated)
-            {
-                <a href="/Account/Logout" class="nav-tab">Logout</a>
-                @if (User.IsInRole("Admin"))
-                {
-                    <a href="/Account/UpdateProfile" class="nav-tab @(currentPath == "/account/updateprofile" ? "active" : "")" aria-current="@(currentPath == "/account/updateprofile" ? "page" : null)">Profile</a>
-                }
-            }
-            else
+            @if (!User.Identity!.IsAuthenticated)
             {
                 <a href="/Account/Login" class="nav-tab @(currentPath == "/account/login" ? "active" : "")" aria-current="@(currentPath == "/account/login" ? "page" : null)">Login</a>
                 <a href="/Account/Register" class="nav-tab @(currentPath == "/account/register" ? "active" : "")" aria-current="@(currentPath == "/account/register" ? "page" : null)">Register</a>
@@ -71,12 +63,12 @@
             @* User name and role *@
             @if (User.Identity!.IsAuthenticated)
             {
-                <div class="header-user-info">
+                <a href="/Account/UpdateProfile" title="Update Profile" class="header-user-info @(currentPath == "/account/updateprofile" ? "active" : "")">
                     <span class="header-user-name">@(currentUser?.Name ?? User.Identity.Name)</span>
                     <span class="header-role-badge @(User.IsInRole("Admin") ? "badge-admin" : "badge-member")">
                         @(User.IsInRole("Admin") ? "Admin" : "Member")
                     </span>
-                </div>
+                </a>
             }
 
             @* Member photo *@
@@ -85,6 +77,11 @@
                 <a href="/Account/UpdateProfile" title="Update Profile" class="header-avatar-link">
                     <img src="/photos/@member.PhotoURL" alt="Profile photo" class="header-avatar-img">
                 </a>
+            }
+
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <a href="/Account/Logout" class="header-logout-btn">Logout</a>
             }
         </div>
     </header>

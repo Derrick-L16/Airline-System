@@ -6,40 +6,192 @@
     var isMaster = string.Equals(User.Identity?.Name, "a1@gmail.com", StringComparison.OrdinalIgnoreCase);
 }
 
-@if (isMaster)
-{
-    <div style="margin-bottom: 16px;">
-        <a href="/Admin/CreateAdmin" class="account-btn-primary">+ Create Admin</a>
+<div class="dj-page">
+    <div class="dj-hero">
+        <span class="dj-kicker">👥 User operations</span>
+        <div class="user-title-row">
+            <div>
+                <h2 class="dj-title">User management</h2>
+                <p class="dj-subtitle">Search, filter, and manage member and admin accounts.</p>
+            </div>
+            @if (isMaster)
+            {
+                <a href="/Admin/CreateAdmin" class="btn">+ Create Admin</a>
+            }
+        </div>
     </div>
-}
 
-<!-- Search and Filter Bar -->
-<form data-ajax="true"
-      data-ajax-update="#target"
-      data-ajax-loading="#loader"
-      id="f">
+    <!-- Search and Filter Bar -->
+    <form class="dj-card user-filter"
+          data-ajax="true"
+          data-ajax-update="#target"
+          data-ajax-loading="#loader"
+          id="f">
 
-    @Html.TextBox("name", "", new { type = "search", autofocus = "", data_trim = "", placeholder = "Search name or email..." })
+        @Html.TextBox("name", "", new { type = "search", autofocus = "", data_trim = "", placeholder = "Search name or email..." })
 
-    <!-- Filter by Role -->
-    <label>
-        @Html.RadioButton("role", "", true) All
-    </label>
-    <label>
-        @Html.RadioButton("role", "Member") Member
-    </label>
-    <label>
-        @Html.RadioButton("role", "Admin") Admin
-    </label>
+        <!-- Filter by Role -->
+        <div class="user-role-group" role="group" aria-label="Filter by role">
+            <label>
+                @Html.RadioButton("role", "", true)
+                <span>All</span>
+            </label>
+            <label>
+                @Html.RadioButton("role", "Member")
+                <span>Member</span>
+            </label>
+            <label>
+                @Html.RadioButton("role", "Admin")
+                <span>Admin</span>
+            </label>
+        </div>
 
-    <button>Search</button>
-    <img src="/images/loader.gif" id="loader" style="display: none; vertical-align: middle;">
-</form>
+        <div class="user-filter-actions">
+            <button type="submit">Search</button>
+            <img src="/images/loader.gif" id="loader" alt="Loading" style="display: none; width: 22px; height: 22px;">
+        </div>
+    </form>
 
-<!-- AJAX Target Container -->
-<div id="target">
-    <partial name="_UserTable" model="Model" />
+    <!-- AJAX Target Container -->
+    <div id="target">
+        <partial name="_UserTable" model="Model" />
+    </div>
 </div>
+
+@section head {
+    <style>
+        .user-title-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .user-title-row .dj-title { margin-bottom: 4px; }
+        .user-title-row .btn { white-space: nowrap; }
+        .user-filter {
+            display: grid;
+            grid-template-columns: minmax(220px, 1fr) auto auto;
+            gap: 14px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .user-filter input[type="search"] {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            color: #334155;
+            background: #fff;
+        }
+        .user-role-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f8fafc;
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+        }
+        .user-role-group label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+            padding: 6px 12px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .user-role-group label:has(input:checked) {
+            background: #fff;
+            color: #2563eb;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+        .user-role-group input[type="radio"] {
+            margin: 0;
+            accent-color: #3a8ef6;
+        }
+        .user-filter-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-meta {
+            margin: 0 0 12px;
+            font-size: 13px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .user-table th a {
+            color: inherit;
+            text-decoration: none;
+            display: block;
+        }
+        .user-table th a.asc::after { content: ' ▴'; }
+        .user-table th a.des::after { content: ' ▾'; }
+        .user-table tbody tr {
+            cursor: pointer;
+            transition: background 0.12s ease;
+        }
+        .user-table tbody tr:hover td {
+            background: #f8fafc;
+        }
+        .user-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .user-actions .btn-sm,
+        .user-actions button.btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 7px;
+            cursor: pointer;
+            line-height: 1.2;
+        }
+        .user-actions .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+        .user-actions .btn-danger:hover {
+            background: #b91c1c;
+        }
+        .user-actions .btn-success {
+            background: #16a34a;
+            color: #fff;
+        }
+        .user-actions .btn-success:hover {
+            background: #15803d;
+        }
+        .user-pager .pagination {
+            margin: 20px 0 0;
+        }
+        .user-pager .pagination > li > a,
+        .user-pager .pagination > li > span {
+            color: #334155;
+            border-color: #e2e8f0;
+            padding: 7px 13px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .user-pager .pagination > .active > a,
+        .user-pager .pagination > .active > span,
+        .user-pager .pagination > .active > a:hover,
+        .user-pager .pagination > .active > span:hover {
+            background-color: #3a8ef6;
+            border-color: #3a8ef6;
+            color: #fff;
+        }
+        @@media (max-width: 800px) {
+            .user-filter { grid-template-columns: 1fr; }
+            .user-role-group { justify-content: flex-start; width: fit-content; }
+        }
+        @@media (max-width: 560px) {
+            .user-title-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+        }
+    </style>
+}
 
 @section foot {
     <script>
