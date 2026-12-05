@@ -51,7 +51,6 @@
                 @if (User.IsInRole("Admin"))
                 {
                     <a href="/Account/UpdateProfile" class="nav-tab @(currentPath == "/account/updateprofile" ? "active" : "")" aria-current="@(currentPath == "/account/updateprofile" ? "page" : null)">Profile</a>
-                    <a href="#" data-post="/Account/SendUpdatePasswordEmail" class="nav-tab">Update Password</a>
                 }
             }
             else
