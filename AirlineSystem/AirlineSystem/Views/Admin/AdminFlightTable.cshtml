@@ -5,15 +5,31 @@
     ViewBag.Title = "Admin | Manage Flights";
 }
 
-<p>@Model.TotalFlights flight@(Model.TotalFlights == 1 ? "" : "s") available.</p>
+<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">✈️ Flight operations</span><div class="flight-title-row"><h2 class="dj-title">Manage flights</h2><span class="flight-total">Total Flights Available: @Model.TotalAvailableFlights</span></div></div>
+
+<form class="dj-card flight-filter" asp-action="AdminFlightTable" method="get">
+    <label for="searchBy">Filter by</label>
+    <select id="searchBy" asp-for="SearchBy">
+        <option value="DepartureCountry">Departure Country</option>
+        <option value="DestinationCountry">Destination Country</option>
+        <option value="TravelDate">Travel Date</option>
+    </select>
+    <label class="sr-only" asp-for="SearchTerm">Search keyword</label>
+    <input asp-for="SearchTerm" placeholder="Enter country or date (yyyy-MM-dd)" />
+    <button type="submit">Search</button>
+    @if (Model.IsFiltered)
+    {
+        <a class="btn secondary" asp-action="AdminFlightTable">Clear</a>
+    }
+</form>
 
 @if (!Model.Flights.Any())
 {
-    <p>No flights have been created yet.</p>
+    <p>@(Model.IsFiltered ? "No flights match this filter." : "No flights have been created yet.")</p>
 }
 else
 {
-    <table class="table">
+    <div class="dj-card dj-table-wrap"><table>
         <thead>
             <tr>
                 <th>Flight</th>
@@ -37,13 +53,13 @@ else
                 </tr>
             }
         </tbody>
-    </table>
+    </table></div>
 
     <ul class="pager">
         <li class="previous @(Model.Page <= 1 ? "disabled" : "")">
             @if (Model.Page > 1)
             {
-                <a asp-action="AdminFlightTable" asp-route-page="@(Model.Page - 1)">Previous</a>
+                <a asp-action="AdminFlightTable" asp-route-page="@(Model.Page - 1)" asp-route-searchBy="@Model.SearchBy" asp-route-searchTerm="@Model.SearchTerm">Previous</a>
             }
             else
             {
@@ -54,7 +70,7 @@ else
         <li class="next @(Model.Page >= Model.PageCount ? "disabled" : "")">
             @if (Model.Page < Model.PageCount)
             {
-                <a asp-action="AdminFlightTable" asp-route-page="@(Model.Page + 1)">Next</a>
+                <a asp-action="AdminFlightTable" asp-route-page="@(Model.Page + 1)" asp-route-searchBy="@Model.SearchBy" asp-route-searchTerm="@Model.SearchTerm">Next</a>
             }
             else
             {
@@ -62,4 +78,19 @@ else
             }
         </li>
     </ul>
+}</div>
+
+@section head {
+    <style>
+        .flight-title-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .flight-title-row .dj-title { margin-bottom: 7px; }
+        .flight-total { color: #2563eb; background: #eff6ff; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+        .flight-filter { display: grid; grid-template-columns: auto minmax(180px, 250px) minmax(220px, 1fr) auto auto; gap: .75rem; align-items: center; margin-bottom: 1.5rem; }
+        .flight-filter label { margin: 0; font-weight: 700; }
+        .flight-filter select, .flight-filter input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .flight-filter button, .flight-filter .btn { margin: 0; white-space: nowrap; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+        @@media (max-width: 800px) { .flight-filter { grid-template-columns: 1fr; } }
+        @@media (max-width: 560px) { .flight-title-row { align-items: flex-start; flex-direction: column; gap: 6px; } }
+    </style>
 }

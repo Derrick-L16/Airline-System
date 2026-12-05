@@ -35,7 +35,8 @@ public class HomeController(DB db,
             .Include(f => f.FlightCompany)
             .Where(f => f.DepartureAirportId == vm.DepartureAirportId
                      && f.ArrivalAirportId == vm.DestinationAirportId
-                     && f.DepartureTime.Date == travelDate)
+                     && f.DepartureTime.Date == travelDate
+                     && f.Seats.Count(s => s.SeatAvailability) >= vm.Pax)
             .OrderBy(f => f.DepartureTime)
             .ToList();
 
@@ -77,7 +78,12 @@ public class HomeController(DB db,
     public IActionResult CreateFlight()
     {
         PopulateFlightLists();
-        return View(new CreateFlightVM());
+        var today = DateTime.Today;
+        return View(new CreateFlightVM
+        {
+            DepartureTime = today,
+            ArrivalTime = today.AddHours(2)
+        });
     }
 
     [Authorize(Roles = "Admin")]
@@ -133,6 +139,12 @@ public class HomeController(DB db,
     [Authorize(Roles = "Admin")]
     public IActionResult CreateFlight(CreateFlightVM vm)
     {
+        if (vm.DepartureTime.Date < DateTime.Today)
+            ModelState.AddModelError(nameof(vm.DepartureTime), "Departure time cannot be before today.");
+
+        if (vm.ArrivalTime.Date < DateTime.Today)
+            ModelState.AddModelError(nameof(vm.ArrivalTime), "Arrival time cannot be before today.");
+
         if (vm.DepartureAirportId == vm.ArrivalAirportId)
             ModelState.AddModelError("ArrivalAirportId", "Destination airport must be different from the departure airport.");
 
@@ -666,6 +678,12 @@ public class HomeController(DB db,
         if (flight is null || pax is < 1 or > 9) return RedirectToAction(nameof(Index));
         EnsureFlightSeats(flightId);
 
+        if (db.Seats.Count(s => s.FlightId == flightId && s.SeatAvailability) < pax)
+        {
+            TempData["Info"] = "This flight no longer has enough available seats for every passenger.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var memberId = int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id) ? id : 0;
         var member = db.Members.Find(memberId);
         var passengers = Enumerable.Range(0, pax).Select(index => new PassengerBookingInputVM
@@ -863,7 +881,7 @@ public class HomeController(DB db,
     {
         ViewBag.Airports = db.Airports
             .OrderBy(a => a.AirportName)
-            .Select(a => new SelectListItem($"{a.AirportName} (ID: {a.AirportId})", a.AirportId.ToString()))
+            .Select(a => new SelectListItem(a.AirportName, a.AirportId.ToString()))
             .ToList();
 
         ViewBag.FlightCompanies = db.FlightCompanies
@@ -918,6 +936,8 @@ public class HomeController(DB db,
 
     private void ValidateFlightSearch(FlightSearchVM vm)
     {
+        if (vm.TravelDate.HasValue && vm.TravelDate.Value < DateOnly.FromDateTime(DateTime.Today))
+            ModelState.AddModelError(nameof(vm.TravelDate), "Travel date cannot be earlier than today.");
         if (vm.DepartureAirportId > 0 && !db.Airports.Any(a => a.AirportId == vm.DepartureAirportId && a.CountryId == vm.DepartureCountryId))
             ModelState.AddModelError(nameof(vm.DepartureAirportId), "Select an airport in the departure country.");
         if (vm.DestinationAirportId > 0 && !db.Airports.Any(a => a.AirportId == vm.DestinationAirportId && a.CountryId == vm.DestinationCountryId))

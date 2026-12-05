@@ -3,13 +3,13 @@
     ViewBag.Title = "Find Your Flight";
 }
 
-<div class="container mt-5">
-    <p>Search for available flights to your destination.</p>
-    <form asp-controller="Home" asp-action="SearchFlights" method="get">
+<div class="dj-page">
+    <div class="dj-hero"><span class="dj-kicker">✈️ DreaméJet</span><h2 class="dj-title">Find your next flight</h2><p class="dj-subtitle">Search routes, compare available flights, and start your journey.</p></div>
+    <form class="dj-card" asp-controller="Home" asp-action="SearchFlights" method="get">
         <div class="mb-3">
             <label asp-for="DepartureCountryId"></label>
             <select asp-for="DepartureCountryId" class="form-select country-select" data-airport-select="departure-airport">
-                <option value="">Select departure country</option>
+                <option value="" disabled selected hidden>Select departure country</option>
                 @foreach (var country in Model.Countries) { <option value="@country.CountryId">@country.CountryName (@country.CountryCode)</option> }
             </select>
             <span asp-validation-for="DepartureCountryId" class="text-danger"></span>
@@ -17,7 +17,7 @@
         <div class="mb-3">
             <label asp-for="DepartureAirportId"></label>
             <select asp-for="DepartureAirportId" id="departure-airport" class="form-select airport-select" disabled>
-                <option value="">Select a departure country first</option>
+                <option value="" disabled selected hidden>Select departure airport</option>
                 @foreach (var airport in Model.Airports) { <option value="@airport.AirportId" data-country-id="@airport.CountryId" hidden>@airport.AirportName</option> }
             </select>
             <span asp-validation-for="DepartureAirportId" class="text-danger"></span>
@@ -25,7 +25,7 @@
         <div class="mb-3">
             <label asp-for="DestinationCountryId"></label>
             <select asp-for="DestinationCountryId" class="form-select country-select" data-airport-select="destination-airport">
-                <option value="">Select destination country</option>
+                <option value="" disabled selected hidden>Select destination country</option>
                 @foreach (var country in Model.Countries) { <option value="@country.CountryId">@country.CountryName (@country.CountryCode)</option> }
             </select>
             <span asp-validation-for="DestinationCountryId" class="text-danger"></span>
@@ -33,14 +33,14 @@
         <div class="mb-3">
             <label asp-for="DestinationAirportId"></label>
             <select asp-for="DestinationAirportId" id="destination-airport" class="form-select airport-select" disabled>
-                <option value="">Select a destination country first</option>
+                <option value="" disabled selected hidden>Select destination airport</option>
                 @foreach (var airport in Model.Airports) { <option value="@airport.AirportId" data-country-id="@airport.CountryId" hidden>@airport.AirportName</option> }
             </select>
             <span asp-validation-for="DestinationAirportId" class="text-danger"></span>
         </div>
         <div class="mb-3">
             <label asp-for="TravelDate"></label>
-            <input asp-for="TravelDate" class="form-control" />
+            <input asp-for="TravelDate" class="form-control" min="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")" />
             <span asp-validation-for="TravelDate" class="text-danger"></span>
         </div>
         <div class="mb-3">

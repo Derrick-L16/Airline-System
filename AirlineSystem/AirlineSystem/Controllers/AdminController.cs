@@ -286,21 +286,59 @@ public class AdminController(DB db, Helper hp) : Controller
         return RedirectToAction(nameof(UserManagement));
     }
 
-    // GET: Admin/AdminFlightTable?page=1
+    // GET: Admin/AdminFlightTable?page=1&searchBy=DepartureCountry&searchTerm=Malaysia
     [Authorize(Roles = "Admin")]
-    public IActionResult AdminFlightTable(int page = 1)
+    public IActionResult AdminFlightTable(int page = 1, string searchBy = "DepartureCountry", string searchTerm = "")
     {
-        var totalFlights = db.Flights.Count();
+        searchTerm = searchTerm.Trim();
+        var totalAvailableFlights = db.Flights.Count();
+        var flightsQuery = db.Flights
+            .Include(f => f.FlightCompany)
+            .Include(f => f.DepartureAirport).ThenInclude(a => a.Country)
+            .Include(f => f.ArrivalAirport).ThenInclude(a => a.Country)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            switch (searchBy)
+            {
+                case "DepartureCountry":
+                    flightsQuery = flightsQuery.Where(f => f.DepartureAirport.Country!.CountryName.Contains(searchTerm));
+                    break;
+                case "DestinationCountry":
+                    flightsQuery = flightsQuery.Where(f => f.ArrivalAirport.Country!.CountryName.Contains(searchTerm));
+                    break;
+                case "TravelDate":
+                    if (DateOnly.TryParse(searchTerm, out var travelDate))
+                    {
+                        var startOfDay = travelDate.ToDateTime(TimeOnly.MinValue);
+                        var nextDay = startOfDay.AddDays(1);
+                        flightsQuery = flightsQuery.Where(f => f.DepartureTime >= startOfDay && f.DepartureTime < nextDay);
+                    }
+                    else
+                    {
+                        flightsQuery = flightsQuery.Where(_ => false);
+                    }
+                    break;
+                default:
+                    searchBy = "DepartureCountry";
+                    flightsQuery = flightsQuery.Where(f => f.DepartureAirport.Country!.CountryName.Contains(searchTerm));
+                    break;
+            }
+        }
+        else if (searchBy is not ("DepartureCountry" or "DestinationCountry" or "TravelDate"))
+        {
+            searchBy = "DepartureCountry";
+        }
+
+        var totalFlights = flightsQuery.Count();
         var pageCount = (int)Math.Ceiling(totalFlights / (double)FlightsPerPage);
         page = Math.Max(page, 1);
 
         if (pageCount > 0 && page > pageCount)
-            return RedirectToAction(nameof(AdminFlightTable), new { page = pageCount });
+            return RedirectToAction(nameof(AdminFlightTable), new { page = pageCount, searchBy, searchTerm });
 
-        var flights = db.Flights
-            .Include(f => f.FlightCompany)
-            .Include(f => f.DepartureAirport).ThenInclude(a => a.Country)
-            .Include(f => f.ArrivalAirport).ThenInclude(a => a.Country)
+        var flights = flightsQuery
             .OrderBy(f => f.DepartureTime)
             .ThenBy(f => f.FlightId)
             .Skip((page - 1) * FlightsPerPage)
@@ -312,7 +350,45 @@ public class AdminController(DB db, Helper hp) : Controller
             Flights = flights,
             Page = page,
             PageCount = pageCount,
-            TotalFlights = totalFlights
+            TotalFlights = totalFlights,
+            TotalAvailableFlights = totalAvailableFlights,
+            SearchBy = searchBy,
+            SearchTerm = searchTerm
+        });
+    }
+
+    // GET: Admin/Summary
+    [Authorize(Roles = "Admin")]
+    public IActionResult Summary()
+    {
+        var bookings = db.Bookings
+            .AsNoTracking()
+            .Include(b => b.Flight).ThenInclude(f => f.DepartureAirport)
+            .Include(b => b.Flight).ThenInclude(f => f.ArrivalAirport)
+            .ToList();
+
+        var bookingsByMonth = bookings
+            .GroupBy(b => new { b.BookingDate.Year, b.BookingDate.Month })
+            .OrderBy(g => g.Key.Year)
+            .ThenBy(g => g.Key.Month)
+            .ToList();
+
+        var popularRoutes = bookings
+            .GroupBy(b => $"{b.Flight.DepartureAirport.AirportName} → {b.Flight.ArrivalAirport.AirportName}")
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key)
+            .Take(5)
+            .ToList();
+
+        return View(new AdminSummaryVM
+        {
+            TotalBookings = bookings.Count,
+            BookingMonthLabels = bookingsByMonth
+                .Select(g => new DateTime(g.Key.Year, g.Key.Month, 1).ToString("MMM yyyy"))
+                .ToList(),
+            BookingMonthCounts = bookingsByMonth.Select(g => g.Count()).ToList(),
+            PopularRouteLabels = popularRoutes.Select(g => g.Key).ToList(),
+            PopularRouteCounts = popularRoutes.Select(g => g.Count()).ToList()
         });
     }
 
@@ -412,6 +488,8 @@ public class AdminController(DB db, Helper hp) : Controller
 
     private void ValidateAdminFlight(AdminFlightDetailVM vm)
     {
+        if (vm.TravelDate.HasValue && vm.TravelDate.Value < DateOnly.FromDateTime(DateTime.Today))
+            ModelState.AddModelError(nameof(vm.TravelDate), "Travel date cannot be earlier than today.");
         if (!db.Airports.Any(a => a.AirportId == vm.DepartureAirportId && a.CountryId == vm.DepartureCountryId))
             ModelState.AddModelError(nameof(vm.DepartureAirportId), "Select an airport in the departure country.");
         if (!db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId && a.CountryId == vm.DestinationCountryId))

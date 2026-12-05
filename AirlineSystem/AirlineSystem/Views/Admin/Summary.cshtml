@@ -1,0 +1,98 @@
+@model AdminSummaryVM
+@using System.Text.Json
+
+@{
+    ViewBag.Title = "Admin | Summary";
+}
+
+<div class="dj-page">
+    <div class="dj-hero">
+        <span class="dj-kicker">📊 Reporting</span>
+        <div class="summary-title-row">
+            <h2 class="dj-title">Booking summary</h2>
+            <span class="booking-total">Total Bookings Recorded: @Model.TotalBookings</span>
+        </div>
+    </div>
+
+    <div class="summary-grid">
+        <section class="dj-card chart-card">
+            <h3>Bookings by month</h3>
+            @if (Model.BookingMonthLabels.Any())
+            {
+                <div class="chart-container">
+                    <canvas id="bookingsByMonthChart"></canvas>
+                </div>
+            }
+            else
+            {
+                <p class="chart-empty">No bookings have been made yet.</p>
+            }
+        </section>
+
+        <section class="dj-card chart-card">
+            <h3>Most popular flight routes</h3>
+            @if (Model.PopularRouteLabels.Any())
+            {
+                <div class="chart-container">
+                    <canvas id="popularRoutesChart"></canvas>
+                </div>
+            }
+            else
+            {
+                <p class="chart-empty">No route data is available yet.</p>
+            }
+        </section>
+    </div>
+</div>
+
+@section head {
+    <style>
+        .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+        .summary-title-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+        .summary-title-row .dj-title { margin-bottom: 7px; }
+        .booking-total { color: #2563eb; background: #eff6ff; border-radius: 8px; padding: 9px 12px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+        .chart-card { min-height: 0; }
+        .chart-card h3 { margin-top: 0; }
+        .chart-container { position: relative; height: 280px; }
+        .chart-empty { color: #64748b; }
+        @@media (max-width: 800px) {
+            .summary-grid { grid-template-columns: 1fr; }
+            .chart-container { height: 240px; }
+        }
+        @@media (max-width: 560px) { .summary-title-row { align-items: flex-start; flex-direction: column; gap: 6px; } }
+    </style>
+}
+
+@section foot {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const bookingMonths = @Html.Raw(JsonSerializer.Serialize(Model.BookingMonthLabels));
+        const bookingCounts = @Html.Raw(JsonSerializer.Serialize(Model.BookingMonthCounts));
+        const routeLabels = @Html.Raw(JsonSerializer.Serialize(Model.PopularRouteLabels));
+        const routeCounts = @Html.Raw(JsonSerializer.Serialize(Model.PopularRouteCounts));
+
+        const monthCanvas = document.getElementById('bookingsByMonthChart');
+        if (monthCanvas) {
+            new Chart(monthCanvas, {
+                type: 'bar',
+                data: {
+                    labels: bookingMonths,
+                    datasets: [{ label: 'Bookings', data: bookingCounts, backgroundColor: '#237be6', borderRadius: 6 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        }
+
+        const routesCanvas = document.getElementById('popularRoutesChart');
+        if (routesCanvas) {
+            new Chart(routesCanvas, {
+                type: 'bar',
+                data: {
+                    labels: routeLabels,
+                    datasets: [{ label: 'Bookings', data: routeCounts, backgroundColor: '#16a34a', borderRadius: 6 }]
+                },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }, plugins: { legend: { display: false } } }
+            });
+        }
+    </script>
+}
