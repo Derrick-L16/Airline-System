@@ -270,6 +270,16 @@ public class HomeController(DB db,
         if (vm.ArrivalAirportId > 0 && !db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId))
             ModelState.AddModelError("ArrivalAirportId", "The selected destination airport does not exist.");
 
+        if (vm.DepartureAirportId > 0 && vm.ArrivalAirportId > 0 &&
+            vm.DepartureAirportId != vm.ArrivalAirportId &&
+            db.Airports.Where(a => a.AirportId == vm.DepartureAirportId || a.AirportId == vm.ArrivalAirportId)
+                .Select(a => a.CountryId)
+                .Distinct()
+                .Count() == 1)
+        {
+            ModelState.AddModelError("ArrivalAirportId", "Departure airport and Destination airport cannot be in the same country.");
+        }
+
         if (vm.FlightCompanyId > 0 && !db.FlightCompanies.Any(c => c.FlightCompanyId == vm.FlightCompanyId))
             ModelState.AddModelError("FlightCompanyId", "The selected flight company does not exist.");
 
@@ -277,7 +287,9 @@ public class HomeController(DB db,
         {
             var flight = new Flight
             {
-                FlightNumber = vm.FlightNumber.Trim(),
+                // Save a temporary value so the database can assign a non-reusable FlightId.
+                // The final customer-facing Flight Number is derived from that ID below.
+                FlightNumber = $"PENDING-{Guid.NewGuid():N}",
                 FlightCompanyId = vm.FlightCompanyId,
                 DepartureAirportId = vm.DepartureAirportId,
                 ArrivalAirportId = vm.ArrivalAirportId,
@@ -286,6 +298,9 @@ public class HomeController(DB db,
                 BasePrice = vm.BasePrice
             };
             db.Flights.Add(flight);
+            db.SaveChanges();
+
+            flight.FlightNumber = $"DJ{flight.FlightId:D3}";
             db.SaveChanges();
             EnsureFlightSeats(flight.FlightId);
 
@@ -1016,7 +1031,7 @@ public class HomeController(DB db,
 
         ViewBag.FlightCompanies = db.FlightCompanies
             .OrderBy(c => c.CompanyName)
-            .Select(c => new SelectListItem($"{c.CompanyName} (ID: {c.FlightCompanyId})", c.FlightCompanyId.ToString()))
+            .Select(c => new SelectListItem(c.CompanyName, c.FlightCompanyId.ToString()))
             .ToList();
     }
 

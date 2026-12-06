@@ -1,0 +1,100 @@
+@model AdminFlightTableVM
+@{
+    string PageUrl(int page) => Url.Action("AdminFlightTable", "Admin", new
+    {
+        page,
+        searchBy = Model.SearchBy,
+        searchTerm = Model.SearchTerm,
+        sortBy = Model.SortBy,
+        sortDirection = Model.SortDirection
+    }) ?? "#";
+
+    var nextSortDirection = Model.SortBy != "TravelDate" || Model.SortDirection == "desc" ? "asc" : "desc";
+    var travelDateMarker = Model.SortBy == "TravelDate"
+        ? Model.SortDirection == "asc" ? " ↑" : " ↓"
+        : "";
+    var travelDateSortUrl = Url.Action("AdminFlightTable", "Admin", new
+    {
+        page = 1,
+        searchBy = Model.SearchBy,
+        searchTerm = Model.SearchTerm,
+        sortBy = "TravelDate",
+        sortDirection = nextSortDirection
+    }) ?? "#";
+}
+
+<div class="flight-results-meta">
+    <span><strong>@Model.TotalFlights</strong> flight(s) found</span>
+</div>
+
+@if (!Model.Flights.Any())
+{
+    <p>@(Model.IsFiltered ? "No flights match this filter." : "No flights have been created yet.")</p>
+}
+else
+{
+    <form id="batch-delete-flights" class="flight-batch-actions" asp-action="DeleteFlights" method="post">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="flight-delete-button" disabled>Delete selected (<span class="selected-flight-count">0</span>)</button>
+    </form>
+    <div class="flight-results-table-wrap"><table class="flight-results-table">
+        <thead>
+            <tr>
+                <th class="flight-select-column"><input type="checkbox" class="flight-select-all" aria-label="Select all flights on this page" /></th>
+                <th>Flight</th>
+                <th>Departure</th>
+                <th>Destination</th>
+                <th><a data-flight-results href="@travelDateSortUrl">Travel Date@(travelDateMarker)</a></th>
+                <th>Price</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var flight in Model.Flights)
+            {
+                <tr>
+                    <td class="flight-select-column"><input type="checkbox" class="flight-select" name="flightIds" value="@flight.FlightId" form="batch-delete-flights" aria-label="Select @flight.FlightNumber" /></td>
+                    <td><strong class="flight-code">@flight.FlightNumber</strong><div class="flight-subtext">@flight.FlightCompany.CompanyName</div></td>
+                    <td><strong>@flight.DepartureAirport.Country?.CountryName</strong><div class="flight-subtext">@flight.DepartureAirport.AirportName</div></td>
+                    <td><strong>@flight.ArrivalAirport.Country?.CountryName</strong><div class="flight-subtext">@flight.ArrivalAirport.AirportName</div></td>
+                    <td class="flight-date">@flight.DepartureTime.ToString("dd MMM yyyy")</td>
+                    <td><strong class="flight-price">RM @flight.BasePrice.ToString("N2")</strong></td>
+                    <td>
+                        <div class="flight-row-actions">
+                            <a class="flight-update-link" asp-action="AdminFlightDetail" asp-route-flightId="@flight.FlightId">Details</a>
+                            <form asp-action="DeleteFlight" method="post" onsubmit="return confirm('Delete flight @flight.FlightNumber? This will permanently remove the flight and its related booking records.');">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="flightId" value="@flight.FlightId" />
+                                <button type="submit" class="flight-delete-button">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table></div>
+
+    <ul class="pager">
+        <li class="previous @(Model.Page <= 1 ? "disabled" : "")">
+            @if (Model.Page > 1)
+            {
+                <a data-flight-results href="@PageUrl(Model.Page - 1)">Previous</a>
+            }
+            else
+            {
+                <span>Previous</span>
+            }
+        </li>
+        <li><span>Page @Model.Page of @Model.PageCount</span></li>
+        <li class="next @(Model.Page >= Model.PageCount ? "disabled" : "")">
+            @if (Model.Page < Model.PageCount)
+            {
+                <a data-flight-results href="@PageUrl(Model.Page + 1)">Next</a>
+            }
+            else
+            {
+                <span>Next</span>
+            }
+        </li>
+    </ul>
+}

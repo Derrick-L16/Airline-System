@@ -196,10 +196,8 @@ public class CreateFlightVM
     [DisplayName("Batch flight rows")]
     public string? BatchRows { get; set; }
 
-    [Required]
-    [StringLength(20)]
     [DisplayName("Flight Number")]
-    public string FlightNumber { get; set; }
+    public string FlightNumber { get; set; } = "";
 
     [Range(1, int.MaxValue, ErrorMessage = "Select a flight company.")]
     [DisplayName("Flight Company")]
@@ -223,7 +221,7 @@ public class CreateFlightVM
     [DisplayName("Arrival Time")]
     public DateTime ArrivalTime { get; set; }
 
-    [Range(typeof(decimal), "0.01", "999999.99", ErrorMessage = "Base price must be greater than 0.")]
+    [Range(typeof(decimal), "1.00", "999999.99", ErrorMessage = "Base price must be at least RM 1.00.")]
     [DisplayName("Base Price (RM)")]
     public decimal BasePrice { get; set; }
 }
@@ -237,6 +235,8 @@ public class AdminFlightTableVM
     public int TotalAvailableFlights { get; set; }
     public string SearchBy { get; set; } = "DepartureCountry";
     public string SearchTerm { get; set; } = "";
+    public string SortBy { get; set; } = "";
+    public string SortDirection { get; set; } = "";
     public bool IsFiltered => !string.IsNullOrWhiteSpace(SearchTerm);
 }
 
@@ -289,11 +289,16 @@ public class AdminFlightDetailVM
     public int ArrivalAirportId { get; set; }
 
     [Required]
-    [DataType(DataType.Date)]
-    [DisplayName("Travel Date")]
-    public DateOnly? TravelDate { get; set; }
+    [DataType(DataType.DateTime)]
+    [DisplayName("Travel Date & Time")]
+    public DateTime? DepartureDateTime { get; set; }
 
-    [Range(typeof(decimal), "0.01", "999999.99", ErrorMessage = "Base price must be greater than 0.")]
+    [Required]
+    [DataType(DataType.DateTime)]
+    [DisplayName("Arrival Date & Time")]
+    public DateTime? ArrivalDateTime { get; set; }
+
+    [Range(typeof(decimal), "1.00", "999999.99", ErrorMessage = "Base price must be at least RM 1.00.")]
     [DisplayName("Base Price (RM)")]
     public decimal BasePrice { get; set; }
 

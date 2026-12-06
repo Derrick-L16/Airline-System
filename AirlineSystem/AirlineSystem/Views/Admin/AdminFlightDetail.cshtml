@@ -3,7 +3,7 @@
 
 @{
     ViewBag.Title = "Admin | Flight Details";
-    var minTravelDate = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd");
+    var minTravelDateTime = DateTime.Today.ToString("yyyy-MM-ddTHH:mm");
 }
 
 <div class="dj-page admin-flight-detail-page">
@@ -13,7 +13,8 @@
         <p class="dj-subtitle">Review the route, travel date, and fare for @Model.FlightNumber.</p>
     </div>
 
-    <form class="form dj-card admin-flight-form" method="post" asp-action="AdminFlightDetail">
+    <section class="admin-flight-card">
+    <form class="form admin-flight-form" method="post" asp-action="AdminFlightDetail">
         <input asp-for="FlightId" type="hidden" />
         <div asp-validation-summary="ModelOnly"></div>
 
@@ -27,11 +28,10 @@
             <input asp-for="FlightCompanyName" readonly />
         </div>
 
-        <div class="form-title">Route and fare</div>
+        <div class="form-title">Route, schedule and fare</div>
         <div class="admin-flight-field">
             <label asp-for="DepartureCountryId"></label>
             <select asp-for="DepartureCountryId" id="departure-country">
-                <option value="">-- Select departure country --</option>
                 @foreach (var country in Model.Countries)
                 {
                     <option value="@country.CountryId">@country.CountryName</option>
@@ -42,7 +42,6 @@
         <div class="admin-flight-field">
             <label asp-for="DepartureAirportId"></label>
             <select asp-for="DepartureAirportId" id="departure-airport">
-                <option value="">-- Select departure airport --</option>
                 @foreach (var airport in Model.Airports)
                 {
                     <option value="@airport.AirportId" data-country-id="@airport.CountryId">@airport.AirportName</option>
@@ -53,7 +52,6 @@
         <div class="admin-flight-field">
             <label asp-for="DestinationCountryId"></label>
             <select asp-for="DestinationCountryId" id="destination-country">
-                <option value="">-- Select destination country --</option>
                 @foreach (var country in Model.Countries)
                 {
                     <option value="@country.CountryId">@country.CountryName</option>
@@ -64,7 +62,6 @@
         <div class="admin-flight-field">
             <label asp-for="ArrivalAirportId"></label>
             <select asp-for="ArrivalAirportId" id="destination-airport">
-                <option value="">-- Select destination airport --</option>
                 @foreach (var airport in Model.Airports)
                 {
                     <option value="@airport.AirportId" data-country-id="@airport.CountryId">@airport.AirportName</option>
@@ -73,13 +70,18 @@
             <span asp-validation-for="ArrivalAirportId"></span>
         </div>
         <div class="admin-flight-field">
-            <label asp-for="TravelDate"></label>
-            <input asp-for="TravelDate" type="date" min="@minTravelDate" />
-            <span asp-validation-for="TravelDate"></span>
+            <label asp-for="DepartureDateTime"></label>
+            <input asp-for="DepartureDateTime" type="datetime-local" min="@minTravelDateTime" />
+            <span asp-validation-for="DepartureDateTime"></span>
+        </div>
+        <div class="admin-flight-field">
+            <label asp-for="ArrivalDateTime"></label>
+            <input asp-for="ArrivalDateTime" type="datetime-local" min="@minTravelDateTime" />
+            <span asp-validation-for="ArrivalDateTime"></span>
         </div>
         <div class="admin-flight-field">
             <label asp-for="BasePrice"></label>
-            <input asp-for="BasePrice" type="number" min="0.01" step="0.01" />
+            <input asp-for="BasePrice" type="number" min="1.00" step="0.01" />
             <span asp-validation-for="BasePrice"></span>
         </div>
 
@@ -93,6 +95,7 @@
         <input type="hidden" name="flightId" value="@Model.FlightId" />
         <button type="submit">Delete flight</button>
     </form>
+    </section>
 </div>
 
 @section foot {
@@ -117,15 +120,16 @@
 
 @section head {
     <style>
-        .admin-flight-detail-page { max-width: 820px; }
-        .admin-flight-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .admin-flight-detail-page { max-width: 980px; }
+        .admin-flight-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 24px; box-shadow: 0 4px 16px rgba(15, 23, 42, .05); }
+        .admin-flight-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: none; margin: 0; padding: 0; background: transparent; border: 0; box-shadow: none; }
         .admin-flight-form .form-title, .admin-flight-form .validation-summary-valid, .admin-flight-form .validation-summary-errors, .admin-flight-actions { grid-column: 1 / -1; }
         .admin-flight-form .form-title { margin: 0; }
         .admin-flight-field { min-width: 0; }
         .admin-flight-field input[readonly] { background: #f8fafc; color: #64748b; cursor: default; }
         .admin-flight-field .field-validation-error { display: block; margin-top: 5px; font-size: 13px; }
         .admin-flight-actions { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
-        .admin-delete-flight { margin-top: 18px; text-align: right; }
+        .admin-delete-flight { margin: 18px 0 0; padding-top: 18px; border-top: 1px solid #e2e8f0; text-align: right; }
         .dj-page .admin-delete-flight button { background: #dc2626; }
         .dj-page .admin-delete-flight button:hover { background: #b91c1c; }
         @@media (max-width: 640px) { .admin-flight-form { grid-template-columns: 1fr; } }
