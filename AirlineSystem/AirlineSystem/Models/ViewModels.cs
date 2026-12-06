@@ -249,6 +249,19 @@ public class AdminSummaryVM
     public int TotalBookings { get; set; }
 }
 
+public class BookingListVM
+{
+    public List<Booking> Bookings { get; set; } = [];
+    public string SearchReference { get; set; } = "";
+    public string StatusFilter { get; set; } = "";
+    public string SortBy { get; set; } = "BookingDate";
+    public string SortDirection { get; set; } = "desc";
+    public int Page { get; set; } = 1;
+    public int PageCount { get; set; } = 1;
+    public int TotalCount { get; set; }
+    public bool IsAdmin { get; set; }
+}
+
 public class AdminFlightDetailVM
 {
     public int FlightId { get; set; }

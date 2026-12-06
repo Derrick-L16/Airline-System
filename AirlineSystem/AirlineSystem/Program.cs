@@ -2,7 +2,10 @@ global using AirlineSystem.Models;
 global using AirlineSystem;
 global using AirlineSystem.Hubs;
 using Microsoft.EntityFrameworkCore;
+using QuestPDF.Infrastructure;
 using Stripe;
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 StripeConfiguration.ApiKey = builder.Configuration["Stripe:SecretKey"];

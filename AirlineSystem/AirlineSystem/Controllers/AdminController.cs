@@ -9,6 +9,7 @@ namespace AirlineSystem.Controllers;
 public class AdminController(DB db, Helper hp) : Controller
 {
     private const int FlightsPerPage = 10;
+    private const int BookingsPerPage = 10;
     private const string MasterAdminEmail = "a1@gmail.com";
 
     private bool IsMasterAdmin() =>
@@ -390,6 +391,46 @@ public class AdminController(DB db, Helper hp) : Controller
             PopularRouteLabels = popularRoutes.Select(g => g.Key).ToList(),
             PopularRouteCounts = popularRoutes.Select(g => g.Count()).ToList()
         });
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public IActionResult Bookings(string? searchReference, string? statusFilter, string? sortBy, string? sortDirection, int page = 1)
+    {
+        var vm = hp.BuildBookingListVM(
+            db.Bookings,
+            searchReference,
+            statusFilter,
+            sortBy,
+            sortDirection,
+            page,
+            isAdmin: true,
+            pageSize: BookingsPerPage);
+
+        return Request.IsAjax()
+            ? PartialView("_BookingListResults", vm)
+            : View(vm);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public IActionResult BookingDetails(int bookingId)
+    {
+        var booking = db.Bookings
+            .Include(b => b.Member)
+            .Include(b => b.Flight).ThenInclude(f => f.FlightCompany)
+            .Include(b => b.Flight).ThenInclude(f => f.DepartureAirport)
+            .Include(b => b.Flight).ThenInclude(f => f.ArrivalAirport)
+            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Seat)
+            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Passenger).ThenInclude(p => p.Nationality)
+            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Meal)
+            .Include(b => b.Payment)
+            .FirstOrDefault(b => b.BookingId == bookingId);
+
+        if (booking is null)
+            return NotFound();
+
+        return View("~/Views/Home/BookingDetails.cshtml", booking);
     }
 
     // GET: Admin/AdminFlightDetail?flightId=1

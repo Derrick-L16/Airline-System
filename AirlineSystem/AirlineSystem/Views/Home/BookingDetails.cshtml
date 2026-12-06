@@ -1,0 +1,144 @@
+@model Booking
+@{
+    ViewBag.Title = "Booking Details";
+    var isAdmin = User.IsInRole("Admin");
+    var isCancelled = Model.BookingStatus == "Cancelled";
+}
+
+<div style="max-width: 980px; margin: 30px auto; padding: 0 15px; font-family: 'Roboto', sans-serif;">
+    @if (TempData["Error"] != null)
+    {
+        <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px 20px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; font-size: 14px;">
+            ⚠️ @TempData["Error"]
+        </div>
+    }
+    <section style="background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgba(15,23,42,.05);">
+        <header style="background: #f8fafc; padding: 20px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div>
+                <div style="font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;">Booking Reference</div>
+                <strong style="display: block; margin-top: 3px; color: #1e293b; font-size: 24px;">@Model.BookingReference</strong>
+                <span style="font-size: 13px; color: #64748b;">Booked on @Model.BookingDate.ToString("dd MMM yyyy, h:mm tt")</span>
+                @if (isAdmin && Model.Member != null)
+                {
+                    <div style="font-size: 13px; color: #334155; margin-top: 6px;">
+                        <strong>Member:</strong> @Model.Member.Name <span style="color: #64748b;">(@Model.Member.Email)</span>
+                    </div>
+                }
+            </div>
+            @if (isCancelled)
+            {
+                <span style="background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; padding: 5px 14px; border-radius: 18px; font-weight: 700; font-size: 12px;">● @Model.BookingStatus</span>
+            }
+            else
+            {
+                <span style="background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; padding: 5px 14px; border-radius: 18px; font-weight: 700; font-size: 12px;">● @Model.BookingStatus</span>
+            }
+        </header>
+
+        <div style="padding: 24px;">
+            <section style="margin-bottom: 24px;">
+                <h2 style="margin: 0 0 14px; font-size: 17px; color: #1e293b;">Flight Details</h2>
+                <div style="font-size: 13px; color: #475569; margin-bottom: 14px;">
+                    <strong style="color: #334155;">@Model.Flight.FlightCompany.CompanyName · @Model.Flight.FlightNumber</strong>
+                </div>
+                <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px;">
+                    <div>
+                        <div style="font-size: 11px; color: #3a8ef6; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;">Departure</div>
+                        <strong style="display: block; margin-top: 4px; color: #1e293b;">@Model.Flight.DepartureAirport.AirportName</strong>
+                        <span style="font-size: 13px; color: #3a8ef6; font-weight: 600;">@Model.Flight.DepartureTime.ToString("ddd, dd MMM yyyy, h:mm tt")</span>
+                    </div>
+                    <span style="color: #ff6b9d; font-size: 20px; font-weight: 800;" aria-hidden="true">→</span>
+                    <div style="text-align: right;">
+                        <div style="font-size: 11px; color: #ff6b9d; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;">Arrival</div>
+                        <strong style="display: block; margin-top: 4px; color: #1e293b;">@Model.Flight.ArrivalAirport.AirportName</strong>
+                        <span style="font-size: 13px; color: #ff6b9d; font-weight: 600;">@Model.Flight.ArrivalTime.ToString("ddd, dd MMM yyyy, h:mm tt")</span>
+                    </div>
+                </div>
+            </section>
+
+            <section style="margin-bottom: 24px;">
+                <h2 style="margin: 0 0 12px; font-size: 17px; color: #1e293b;">Passengers (@Model.BookingPassengers.Count)</h2>
+                <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 9px;">
+                    <table style="width: 100%; border-collapse: collapse; min-width: 720px; font-size: 13px;">
+                        <thead>
+                            <tr style="background: #f8fafc; color: #64748b; text-align: left; text-transform: uppercase; font-size: 11px; letter-spacing: .4px;">
+                                <th style="padding: 11px 12px;">Passenger</th>
+                                <th style="padding: 11px 12px;">Passport</th>
+                                <th style="padding: 11px 12px;">Seat</th>
+                                <th style="padding: 11px 12px;">Meal</th>
+                                <th style="padding: 11px 12px; text-align: right;">Fare</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var bp in Model.BookingPassengers)
+                            {
+                                <tr style="border-top: 1px solid #f1f5f9; color: #475569;">
+                                    <td style="padding: 12px;">
+                                        <strong style="color: #1e293b;">@bp.Passenger.Name</strong>
+                                        <div style="color: #64748b; margin-top: 3px;">@bp.Passenger.Gender · @(bp.Passenger.Nationality?.CountryName ?? "Nationality unavailable")</div>
+                                    </td>
+                                    <td style="padding: 12px;">
+                                        <div>@bp.Passenger.PassportNumber</div>
+                                    </td>
+                                    <td style="padding: 12px; font-weight: 700; color: #3a8ef6;">@bp.Seat.SeatNumber</td>
+                                    <td style="padding: 12px;">@(bp.Meal?.MealName ?? "No meal")</td>
+                                    <td style="padding: 12px; text-align: right; font-weight: 700; color: #1e293b;">RM @bp.PassengerFare.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div>
+                    <h2 style="margin: 0 0 5px; font-size: 16px; color: #1e293b;">Payment</h2>
+                    @if (Model.Payment != null)
+                    {
+                        <div style="color: #16a34a; font-weight: 700;">✅ Paid on @Model.Payment.PaymentDate.ToString("dd MMM yyyy, h:mm tt")</div>
+                    }
+                    else
+                    {
+                        <div style="color: #64748b;">Payment details unavailable</div>
+                    }
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Paid</div>
+                    <strong style="font-size: 23px; background: linear-gradient(135deg, #3a8ef6 0%, #ff6b9d 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        RM @(Model.Payment?.Amount.ToString("N2") ?? "0.00")
+                    </strong>
+                </div>
+            </section>
+
+            <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                @if (isAdmin)
+                {
+                    <a href="/Admin/Bookings" style="color: #3a8ef6; font-weight: 700; text-decoration: none;">← Back to All Bookings</a>
+                }
+                else
+                {
+                    <a href="/Home/Orders" style="color: #3a8ef6; font-weight: 700; text-decoration: none;">← Back to My Flight Bookings</a>
+                }
+
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <a href="/Home/DownloadReceipt?bookingId=@Model.BookingId"
+                       style="background: #ff6b9d; color: #fff; padding: 9px 16px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
+                        📄 Download Receipt (PDF)
+                    </a>
+                    @if (!isAdmin)
+                    {
+                        <form asp-controller="Home" asp-action="EmailReceipt" method="post" style="margin: 0; display: inline-flex;"
+                              onsubmit="const btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending...';">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="bookingId" value="@Model.BookingId" />
+                            <input type="hidden" name="returnToDetails" value="true" />
+                            <button type="submit" style="background: #3a8ef6; color: #fff; border: 0; padding: 9px 16px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;">
+                                ✉️ Email Receipt
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+</div>

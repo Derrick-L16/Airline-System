@@ -1,0 +1,305 @@
+.dj-page.booking-list-page {
+    max-width: 1140px;
+    margin: 30px auto;
+    padding: 0 15px;
+    color: #1e293b;
+}
+
+.booking-page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.booking-page-heading .dj-title {
+    margin: 0 0 6px;
+}
+
+.booking-summary-button,
+.dj-page .booking-filter-form button {
+    border: 0;
+    border-radius: 8px;
+    background: #3a8ef6;
+    color: #fff;
+    padding: 10px 16px;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s ease;
+}
+
+.booking-summary-button:hover,
+.dj-page .booking-filter-form button:hover {
+    background: #2478dc;
+}
+
+.dj-page .booking-filter-form {
+    display: grid;
+    grid-template-columns: auto minmax(220px, 1fr) auto minmax(150px, 190px) auto auto;
+    gap: 12px;
+    align-items: center;
+    padding: 16px 20px;
+    margin-bottom: 18px;
+}
+
+.dj-page .booking-filter-form label {
+    margin: 0;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.booking-filter-form input,
+.booking-filter-form select {
+    min-width: 0;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-size: 14px;
+}
+
+.booking-filter-form input:focus,
+.booking-filter-form select:focus {
+    outline: none;
+    border-color: #3a8ef6;
+    box-shadow: 0 0 0 3px rgba(58, 142, 246, 0.14);
+}
+
+.dj-page .booking-filter-form .booking-clear-button {
+    background: #fff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.dj-page .booking-filter-form .booking-clear-button:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #1e293b;
+}
+
+.booking-results-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 10px 2px 12px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.booking-results-table-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+}
+
+.booking-results-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 820px;
+    font-size: 13px;
+}
+
+.booking-results-table th {
+    padding: 13px 14px;
+    background: #f8fafc;
+    color: #64748b;
+    text-align: left;
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.booking-results-table th a {
+    color: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.booking-results-table th a:hover {
+    color: #3a8ef6;
+}
+
+.booking-results-table td {
+    padding: 13px 14px;
+    border-top: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.booking-results-table tbody tr:hover {
+    background: #fcfdff;
+}
+
+.booking-ref-code {
+    color: #1e293b;
+    font-size: 14px;
+    letter-spacing: 0.4px;
+}
+
+.booking-amount {
+    color: #3a8ef6;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.booking-subtext {
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.booking-status {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.booking-status.confirmed {
+    background: #f0fdf4;
+    color: #16a34a;
+    border: 1px solid #bbf7d0;
+}
+
+.booking-status.cancelled {
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #cbd5e1;
+}
+
+.booking-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.booking-row-actions form {
+    margin: 0;
+}
+
+.dj-page .booking-details-link,
+.dj-page .booking-row-actions .booking-cancel-link {
+    display: inline-block;
+    padding: 6px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #3a8ef6;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.dj-page .booking-details-link:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.dj-page .booking-row-actions .booking-cancel-link {
+    border-color: #fbcfe8;
+    color: #be185d;
+    background: #fff8fb;
+}
+
+.dj-page .booking-row-actions .booking-cancel-link:hover {
+    background: #ffe4ef;
+    border-color: #f472b6;
+}
+
+.booking-empty {
+    padding: 36px 20px !important;
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.booking-pager {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    color: #64748b;
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.booking-pager-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.booking-pager a,
+.booking-pager .disabled,
+.booking-pager .current {
+    padding: 7px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #fff;
+    color: #3a8ef6;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.booking-pager a:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.booking-pager .current {
+    background: #3a8ef6;
+    border-color: #3a8ef6;
+    color: #fff;
+}
+
+.booking-pager .disabled {
+    color: #94a3b8;
+    background: #f8fafc;
+}
+
+#booking-results.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+@media (max-width: 850px) {
+    .dj-page .booking-filter-form {
+        grid-template-columns: auto 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .booking-page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .dj-page .booking-filter-form {
+        grid-template-columns: 1fr;
+    }
+}
