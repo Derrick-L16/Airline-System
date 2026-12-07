@@ -36,7 +36,7 @@ public class HomeController(DB db,
             .Where(f => f.DepartureAirportId == vm.DepartureAirportId
                      && f.ArrivalAirportId == vm.DestinationAirportId
                      && f.DepartureTime.Date == travelDate
-                     && f.Seats.Count(s => s.SeatAvailability) >= vm.Pax)
+                     && f.Seats.Count(s => !s.BookingPassengers.Any(bp => bp.Booking.BookingStatus != "Cancelled")) >= vm.Pax)
             .OrderBy(f => f.DepartureTime)
             .ToList();
 
@@ -51,27 +51,140 @@ public class HomeController(DB db,
         return View();
     }
 
-    // GET: Home/Member
+    // GET: Home/Orders
     [Authorize(Roles = "Member")]
-    public IActionResult Orders()
+    public IActionResult Orders(string? searchReference, string? statusFilter, string? sortBy, string? sortDirection, int page = 1)
     {
         var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(memberIdStr, out var memberId))
             return RedirectToAction("Login", "Account");
 
-        var bookings = db.Bookings
-            .Include(b => b.Flight).ThenInclude(f => f.FlightCompany)
-            .Include(b => b.Flight).ThenInclude(f => f.DepartureAirport)
-            .Include(b => b.Flight).ThenInclude(f => f.ArrivalAirport)
-            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Seat)
-            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Passenger)
-            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Meal)
-            .Include(b => b.Payment)
-            .Where(b => b.MemberId == memberId)
-            .OrderByDescending(b => b.BookingDate)
-            .ToList();
+        var vm = hp.BuildBookingListVM(
+            db.Bookings.Where(b => b.MemberId == memberId),
+            searchReference,
+            statusFilter,
+            sortBy,
+            sortDirection,
+            page,
+            isAdmin: false,
+            pageSize: 10);
 
-        return View(bookings);
+        return Request.IsAjax()
+            ? PartialView("_BookingListResults", vm)
+            : View(vm);
+    }
+
+    [Authorize(Roles = "Member")]
+    public IActionResult BookingDetails(int bookingId)
+    {
+        var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(memberIdStr, out var memberId))
+            return RedirectToAction("Login", "Account");
+
+        var booking = GetMemberBookingDetails(bookingId, memberId);
+        if (booking is null)
+            return NotFound();
+
+        return View(booking);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Member,Admin")]
+    public IActionResult DownloadReceipt(int bookingId)
+    {
+        Booking? booking;
+        if (User.IsInRole("Admin"))
+        {
+            booking = GetBookingDetailsQuery().FirstOrDefault(b => b.BookingId == bookingId);
+        }
+        else
+        {
+            var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(memberIdStr, out var memberId))
+                return RedirectToAction("Login", "Account");
+            booking = GetMemberBookingDetails(bookingId, memberId);
+        }
+
+        if (booking is null)
+            return NotFound();
+
+        var pdfBytes = hp.GenerateBookingReceiptPdf(booking);
+        return File(pdfBytes, "application/pdf", $"DreamJet-Receipt-{booking.BookingReference}.pdf");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Member")]
+    public async Task<IActionResult> EmailReceipt(int bookingId, string? recipientEmail, bool returnToDetails = false)
+    {
+        var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(memberIdStr, out var memberId))
+            return RedirectToAction("Login", "Account");
+
+        var booking = GetMemberBookingDetails(bookingId, memberId);
+        if (booking is null)
+            return NotFound();
+
+        var targetEmail = string.IsNullOrWhiteSpace(recipientEmail)
+            ? booking.Member?.Email ?? User.Identity?.Name ?? ""
+            : recipientEmail.Trim();
+
+        if (!System.Net.Mail.MailAddress.TryCreate(targetEmail, out _))
+        {
+            TempData["Error"] = "Please enter a valid email address.";
+            return RedirectToAction(returnToDetails ? nameof(BookingDetails) : nameof(BookingConfirmation), new { bookingId });
+        }
+
+        var pdfBytes = hp.GenerateBookingReceiptPdf(booking);
+        var (ok, error) = await hp.SendBookingReceiptEmailAsync(booking, targetEmail, pdfBytes);
+
+        if (ok)
+            TempData["Info"] = $"Receipt for booking #{booking.BookingReference} has been sent to {targetEmail}!";
+        else
+            TempData["Error"] = error ?? "Unable to send receipt email right now.";
+
+        return RedirectToAction(returnToDetails ? nameof(BookingDetails) : nameof(BookingConfirmation), new { bookingId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Member")]
+    public IActionResult CancelBooking(int bookingId)
+    {
+        var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(memberIdStr, out var memberId))
+            return RedirectToAction("Login", "Account");
+
+        var booking = db.Bookings
+            .Include(b => b.BookingPassengers)
+            .FirstOrDefault(b => b.BookingId == bookingId && b.MemberId == memberId);
+
+        if (booking is null)
+            return NotFound();
+
+        if (booking.BookingStatus == "Cancelled")
+        {
+            TempData["Info"] = $"Booking {booking.BookingReference} is already cancelled.";
+            return RedirectToAction(nameof(Orders));
+        }
+
+        booking.BookingStatus = "Cancelled";
+        var seatIds = booking.BookingPassengers.Select(bp => bp.SeatId).Distinct().ToList();
+        var seatsStillInUse = db.BookingPassengers
+            .Where(bp => seatIds.Contains(bp.SeatId)
+                && bp.BookingId != booking.BookingId
+                && bp.Booking.BookingStatus != "Cancelled")
+            .Select(bp => bp.SeatId)
+            .Distinct()
+            .ToHashSet();
+
+        var seats = db.Seats.Where(s => seatIds.Contains(s.SeatId)).ToList();
+        foreach (var seat in seats)
+            seat.SeatAvailability = !seatsStillInUse.Contains(seat.SeatId);
+
+        db.SaveChanges();
+        TempData["Info"] = $"Booking {booking.BookingReference} has been cancelled.";
+        return RedirectToAction(nameof(Orders));
     }
 
     [Authorize(Roles = "Admin")]
@@ -157,6 +270,16 @@ public class HomeController(DB db,
         if (vm.ArrivalAirportId > 0 && !db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId))
             ModelState.AddModelError("ArrivalAirportId", "The selected destination airport does not exist.");
 
+        if (vm.DepartureAirportId > 0 && vm.ArrivalAirportId > 0 &&
+            vm.DepartureAirportId != vm.ArrivalAirportId &&
+            db.Airports.Where(a => a.AirportId == vm.DepartureAirportId || a.AirportId == vm.ArrivalAirportId)
+                .Select(a => a.CountryId)
+                .Distinct()
+                .Count() == 1)
+        {
+            ModelState.AddModelError("ArrivalAirportId", "Departure airport and Destination airport cannot be in the same country.");
+        }
+
         if (vm.FlightCompanyId > 0 && !db.FlightCompanies.Any(c => c.FlightCompanyId == vm.FlightCompanyId))
             ModelState.AddModelError("FlightCompanyId", "The selected flight company does not exist.");
 
@@ -164,7 +287,9 @@ public class HomeController(DB db,
         {
             var flight = new Flight
             {
-                FlightNumber = vm.FlightNumber.Trim(),
+                // Save a temporary value so the database can assign a non-reusable FlightId.
+                // The final customer-facing Flight Number is derived from that ID below.
+                FlightNumber = $"PENDING-{Guid.NewGuid():N}",
                 FlightCompanyId = vm.FlightCompanyId,
                 DepartureAirportId = vm.DepartureAirportId,
                 ArrivalAirportId = vm.ArrivalAirportId,
@@ -173,6 +298,9 @@ public class HomeController(DB db,
                 BasePrice = vm.BasePrice
             };
             db.Flights.Add(flight);
+            db.SaveChanges();
+
+            flight.FlightNumber = $"DJ{flight.FlightId:D3}";
             db.SaveChanges();
             EnsureFlightSeats(flight.FlightId);
 
@@ -343,12 +471,17 @@ public class HomeController(DB db,
 
         EnsureFlightSeats(flightId);
 
+        var seats = db.Seats.AsNoTracking().Where(s => s.FlightId == flightId)
+            .OrderBy(s => s.SeatNumber).ToList();
+        var occupiedSeatIds = GetOccupiedSeatIds(flightId);
+        foreach (var seat in seats)
+            seat.SeatAvailability = !occupiedSeatIds.Contains(seat.SeatId);
+
         return View(new SelectSeatVM
         {
             Flight = flight,
             Pax = pax,
-            Seats = db.Seats.Where(s => s.FlightId == flightId)
-                .OrderBy(s => s.SeatNumber).ToList()
+            Seats = seats
         });
     }
 
@@ -364,8 +497,9 @@ public class HomeController(DB db,
             .Include(f => f.ArrivalAirport).FirstOrDefault(f => f.FlightId == flightId);
         var seats = db.Seats.Where(s => selectedIds.Contains(s.SeatId) && s.FlightId == flightId)
             .OrderBy(s => s.SeatNumber).ToList();
+        var occupiedSeatIds = GetOccupiedSeatIds(flightId, selectedIds);
 
-        if (flight is null || pax is < 1 or > 9 || seats.Count != pax || seats.Any(s => !s.SeatAvailability))
+        if (flight is null || pax is < 1 or > 9 || seats.Count != pax || seats.Any(s => occupiedSeatIds.Contains(s.SeatId)))
             return BadRequest("Select exactly the requested number of available seats.");
 
         var passengers = GetPassengerDetails();
@@ -413,8 +547,9 @@ public class HomeController(DB db,
 
         var seats = db.Seats.Where(s => selectedIds.Contains(s.SeatId) && s.FlightId == flightId)
             .OrderBy(s => s.SeatNumber).ToList();
+        var occupiedSeatIds = GetOccupiedSeatIds(flightId, selectedIds);
 
-        if (flight is null || pax is < 1 or > 9 || seats.Count != pax)
+        if (flight is null || pax is < 1 or > 9 || seats.Count != pax || seats.Any(s => occupiedSeatIds.Contains(s.SeatId)))
             return RedirectToAction("Index");
 
         Meal? selectedMeal = null;
@@ -460,8 +595,9 @@ public class HomeController(DB db,
 
         var seats = db.Seats.Where(s => selectedIds.Contains(s.SeatId) && s.FlightId == flightId)
             .OrderBy(s => s.SeatNumber).ToList();
+        var occupiedSeatIds = GetOccupiedSeatIds(flightId, selectedIds);
 
-        if (flight is null || pax is < 1 or > 9 || seats.Count != pax)
+        if (flight is null || pax is < 1 or > 9 || seats.Count != pax || seats.Any(s => occupiedSeatIds.Contains(s.SeatId)))
             return RedirectToAction("Index");
 
         Meal? selectedMeal = null;
@@ -521,8 +657,9 @@ public class HomeController(DB db,
 
         var flight = db.Flights.Find(flightId);
         var seats = db.Seats.Where(s => selectedIds.Contains(s.SeatId) && s.FlightId == flightId).ToList();
+        var occupiedSeatIds = GetOccupiedSeatIds(flightId, selectedIds);
 
-        if (flight is null || seats.Count != pax)
+        if (flight is null || pax is < 1 or > 9 || seats.Count != pax || seats.Any(s => occupiedSeatIds.Contains(s.SeatId)))
         {
             TempData["Info"] = "Unable to process booking. Seats or flight may no longer be available.";
             return RedirectToAction("Index");
@@ -678,7 +815,8 @@ public class HomeController(DB db,
         if (flight is null || pax is < 1 or > 9) return RedirectToAction(nameof(Index));
         EnsureFlightSeats(flightId);
 
-        if (db.Seats.Count(s => s.FlightId == flightId && s.SeatAvailability) < pax)
+        if (db.Seats.Count(s => s.FlightId == flightId
+            && !s.BookingPassengers.Any(bp => bp.Booking.BookingStatus != "Cancelled")) < pax)
         {
             TempData["Info"] = "This flight no longer has enough available seats for every passenger.";
             return RedirectToAction(nameof(Index));
@@ -739,16 +877,7 @@ public class HomeController(DB db,
         if (!int.TryParse(memberIdStr, out var memberId))
             return RedirectToAction("Login", "Account");
 
-        var booking = db.Bookings
-            .Include(b => b.Flight).ThenInclude(f => f.FlightCompany)
-            .Include(b => b.Flight).ThenInclude(f => f.DepartureAirport)
-            .Include(b => b.Flight).ThenInclude(f => f.ArrivalAirport)
-            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Seat)
-            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Passenger)
-            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Meal)
-            .Include(b => b.Payment)
-            .FirstOrDefault(b => b.BookingId == bookingId && b.MemberId == memberId);
-
+        var booking = GetMemberBookingDetails(bookingId, memberId);
         if (booking is null)
             return NotFound();
 
@@ -760,6 +889,20 @@ public class HomeController(DB db,
     {
         return View();
     }
+
+    private IQueryable<Booking> GetBookingDetailsQuery() => db.Bookings
+        .AsNoTracking()
+        .Include(b => b.Member)
+        .Include(b => b.Flight).ThenInclude(f => f.FlightCompany)
+        .Include(b => b.Flight).ThenInclude(f => f.DepartureAirport)
+        .Include(b => b.Flight).ThenInclude(f => f.ArrivalAirport)
+        .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Seat)
+        .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Passenger).ThenInclude(p => p.Nationality)
+        .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Meal)
+        .Include(b => b.Payment);
+
+    private Booking? GetMemberBookingDetails(int bookingId, int memberId) =>
+        GetBookingDetailsQuery().FirstOrDefault(b => b.BookingId == bookingId && b.MemberId == memberId);
 
     private Flight? GetFlight(int flightId) => db.Flights
         .Include(f => f.FlightCompany).Include(f => f.DepartureAirport).Include(f => f.ArrivalAirport)
@@ -802,8 +945,10 @@ public class HomeController(DB db,
             error = "Each passenger must have a different seat.";
             return false;
         }
-        var seats = db.Seats.Where(s => s.FlightId == flight.FlightId && inputs.Select(p => p.SeatId).Contains(s.SeatId) && s.SeatAvailability).ToDictionary(s => s.SeatId);
-        if (seats.Count != pax)
+        var requestedSeatIds = inputs.Select(p => p.SeatId).ToList();
+        var seats = db.Seats.Where(s => s.FlightId == flight.FlightId && requestedSeatIds.Contains(s.SeatId)).ToDictionary(s => s.SeatId);
+        var occupiedSeatIds = GetOccupiedSeatIds(flight.FlightId, requestedSeatIds);
+        if (seats.Count != pax || seats.Keys.Any(occupiedSeatIds.Contains))
         {
             error = "One or more selected seats are no longer available.";
             return false;
@@ -888,7 +1033,7 @@ public class HomeController(DB db,
 
         ViewBag.FlightCompanies = db.FlightCompanies
             .OrderBy(c => c.CompanyName)
-            .Select(c => new SelectListItem($"{c.CompanyName} (ID: {c.FlightCompanyId})", c.FlightCompanyId.ToString()))
+            .Select(c => new SelectListItem(c.CompanyName, c.FlightCompanyId.ToString()))
             .ToList();
     }
 
@@ -917,6 +1062,17 @@ public class HomeController(DB db,
             SeatAvailability = true
         }));
         db.SaveChanges();
+    }
+
+    private HashSet<int> GetOccupiedSeatIds(int flightId, List<int>? seatIds = null)
+    {
+        var bookings = db.BookingPassengers
+            .Where(bp => bp.Booking.FlightId == flightId && bp.Booking.BookingStatus != "Cancelled");
+
+        if (seatIds is { Count: > 0 })
+            bookings = bookings.Where(bp => seatIds.Contains(bp.SeatId));
+
+        return bookings.Select(bp => bp.SeatId).Distinct().ToHashSet();
     }
 
     private sealed record BatchFlightOperation(string Action, int FlightId, Flight? Flight);

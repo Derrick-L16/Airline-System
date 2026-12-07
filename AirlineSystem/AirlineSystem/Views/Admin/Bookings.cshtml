@@ -1,0 +1,46 @@
+@model BookingListVM
+@{
+    ViewBag.Title = "Admin | Booking Listing";
+}
+
+<div class="dj-page booking-list-page">
+    <div class="dj-hero">
+        <span class="dj-kicker">📋 Booking operations</span>
+        <div class="booking-page-heading">
+            <div>
+                <h2 class="dj-title">All bookings</h2>
+                <p class="dj-subtitle">Search by booking reference, filter by status, sort columns, and browse 10 bookings per page.</p>
+            </div>
+            <a class="booking-summary-button" href="/Admin/Summary">📊 View Booking Summary</a>
+        </div>
+    </div>
+
+    <form id="booking-filter-form" class="dj-card booking-filter-form" asp-action="Bookings" method="get">
+        <input type="hidden" name="sortBy" value="@Model.SortBy" />
+        <input type="hidden" name="sortDirection" value="@Model.SortDirection" />
+
+        <label for="booking-reference-search">Booking Reference</label>
+        <input id="booking-reference-search" type="search" name="searchReference" value="@Model.SearchReference" placeholder="Search by booking reference (e.g. DJ1234)" autocomplete="off" />
+
+        <label for="booking-status-filter">Status</label>
+        <select asp-for="StatusFilter" id="booking-status-filter">
+            <option value="">All statuses</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Cancelled">Cancelled</option>
+        </select>
+
+        <button type="submit">Search</button>
+        <button type="button" id="clear-booking-filters" class="booking-clear-button">Clear</button>
+    </form>
+
+    <div id="booking-results" aria-live="polite">
+        @await Html.PartialAsync("_BookingListResults", Model)
+    </div>
+</div>
+
+@section head {
+    <link rel="stylesheet" href="/css/bookings.css" asp-append-version="true" />
+}
+@section foot {
+    <script src="/js/bookings.js" asp-append-version="true"></script>
+}

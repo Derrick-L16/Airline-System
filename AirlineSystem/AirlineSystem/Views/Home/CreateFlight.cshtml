@@ -4,18 +4,18 @@
     ViewBag.Title = "Admin | Create Flight";
 }
 
-<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">✈️ Flight operations</span><h2 class="dj-title">Create flights</h2><p class="dj-subtitle">Add one flight or manage multiple flights in a batch.</p></div><div class="flight-tools">
-    <form class="form dj-card" method="post">
+<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">✈️ Flight operations</span><h2 class="dj-title">Create flights</h2><p class="dj-subtitle">Add one flight or manage multiple flights in a batch.</p></div><div class="flight-tools admin-flight-card">
+    <form class="form" method="post">
         <div asp-validation-summary="ModelOnly"></div>
         <div class="form-title">Flight Details</div>
 
         <label asp-for="FlightNumber"></label>
-        <input asp-for="FlightNumber" autofocus placeholder="e.g. DJ101">
-        <span asp-validation-for="FlightNumber"></span>
+        <input class="flight-id-message" value="Flight Number will be generated automatically." readonly tabindex="-1" aria-label="Flight number generated automatically" />
+        <span class="flight-id-spacer" aria-hidden="true"></span>
 
         <label asp-for="FlightCompanyId"></label>
         <select asp-for="FlightCompanyId" asp-items="ViewBag.FlightCompanies">
-            <option value="">-- Select flight company --</option>
+            <option value="" disabled selected hidden>Select flight company</option>
         </select>
         <span asp-validation-for="FlightCompanyId"></span>
 
@@ -23,13 +23,13 @@
 
         <label asp-for="DepartureAirportId"></label>
         <select asp-for="DepartureAirportId" asp-items="ViewBag.Airports">
-            <option value="">-- Select departure airport --</option>
+            <option value="" disabled selected hidden>Select departure airport</option>
         </select>
         <span asp-validation-for="DepartureAirportId"></span>
 
         <label asp-for="ArrivalAirportId"></label>
         <select asp-for="ArrivalAirportId" asp-items="ViewBag.Airports">
-            <option value="">-- Select destination airport --</option>
+            <option value="" disabled selected hidden>Select destination airport</option>
         </select>
         <span asp-validation-for="ArrivalAirportId"></span>
 
@@ -44,7 +44,7 @@
         <div class="form-title">Fare</div>
 
         <label asp-for="BasePrice"></label>
-        <input asp-for="BasePrice" type="number" min="0.01" step="0.01" placeholder="0.00">
+        <input asp-for="BasePrice" type="number" min="1.00" step="0.01" placeholder="1.00">
         <span asp-validation-for="BasePrice"></span>
 
         <section>
@@ -53,9 +53,8 @@
         </section>
     </form>
 
-    <form class="form bulk-flight-form dj-card" asp-action="BulkFlights" method="post">
+    <form class="form bulk-flight-form" asp-action="BulkFlights" method="post">
         <div class="form-title">Batch Flight Operations</div>
-        <p>Paste one comma-separated row per line. All rows are validated before any change is saved.</p>
 
         @if (ViewBag.BulkErrors is List<string> errors)
         {
@@ -68,12 +67,11 @@
         }
 
         <label asp-for="BatchRows"></label>
-        <textarea asp-for="BatchRows" rows="14" placeholder="Action,FlightId,FlightNumber,CompanyId,DepartureAirportId,ArrivalAirportId,DepartureTime,ArrivalTime,BasePrice&#10;INSERT,,DJ201,1,1,2,2026-12-01 09:00,2026-12-01 11:00,250.00&#10;UPDATE,15,DJ202,1,1,3,2026-12-03 10:00,2026-12-03 12:30,300.00&#10;DELETE,18,,,,,,, "></textarea>
+        <textarea asp-for="BatchRows" rows="16" placeholder="Action,FlightId,FlightNumber,CompanyId,DepartureAirportId,ArrivalAirportId,DepartureTime,ArrivalTime,BasePrice&#10;INSERT,,DJ201,1,1,2,2026-12-01 09:00,2026-12-01 11:00,250.00&#10;UPDATE,15,DJ202,1,1,3,2026-12-03 10:00,2026-12-03 12:30,300.00&#10;DELETE,18,,,,,,, "></textarea>
         <small>Use <b>INSERT</b> with an empty FlightId; use <b>UPDATE</b> or <b>DELETE</b> with a FlightId. Date format: <code>yyyy-MM-dd HH:mm</code>.</small>
 
         <section>
             <button type="submit">Apply Batch Changes</button>
-            <button type="reset">Clear</button>
         </section>
     </form>
 </div></div>
@@ -81,19 +79,21 @@
 @section head {
     <style>
         .flight-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
-        .flight-tools .dj-card { padding: 26px; }
+        .flight-tools.admin-flight-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 26px; box-shadow: 0 4px 16px rgba(15, 23, 42, .05); }
         .flight-tools .form-title { padding-bottom: 12px; margin: 0 0 18px; border-bottom: 1px solid #eef2f7; color: #1e293b; font-size: 17px; }
         .flight-tools .form-title:not(:first-of-type) { margin-top: 26px; }
         .flight-tools label { margin-top: 15px; }
         .flight-tools label:first-of-type { margin-top: 0; }
         .flight-tools input, .flight-tools select { min-height: 44px; }
+        .flight-tools .flight-id-message { color: #64748b; font-size: 13px; font-style: italic; background: #f8fafc; cursor: default; user-select: none; -webkit-user-select: none; pointer-events: none; }
+        .flight-id-spacer { display: block; }
         .flight-tools .field-validation-error { display: block; margin-top: 5px; font-size: 12px; }
         .flight-tools section { display: flex; gap: 10px; margin-top: 24px; }
         .flight-tools button[type="reset"] { background: #f8fafc; color: #3a8ef6; border: 1px solid #cbd5e1; }
         .flight-tools button[type="reset"]:hover { background: #eff6ff; }
-        .bulk-flight-form > p { margin: -6px 0 20px; color: #64748b; font-size: 13px; line-height: 1.5; }
-        .bulk-flight-form textarea { box-sizing: border-box; min-height: 332px; resize: vertical; width: 100%; font-family: Consolas, monospace; font-size: .82rem; line-height: 1.45; }
-        .bulk-flight-form small { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; color: #64748b; font-size: 12px; line-height: 1.5; }
+        .bulk-flight-form { grid-template-columns: minmax(0, 1fr); }
+        .bulk-flight-form textarea { box-sizing: border-box; min-height: 380px; resize: vertical; width: 100%; font-family: Consolas, monospace; font-size: .82rem; line-height: 1.45; }
+        .bulk-flight-form small { box-sizing: border-box; display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #f8fafc; color: #64748b; font-size: 12px; line-height: 1.5; }
         .bulk-errors { color: #b42318; margin: 0 0 16px; padding-left: 1.25rem; font-size: 13px; }
         @@media (max-width: 800px) { .flight-tools { grid-template-columns: 1fr; } }
     </style>

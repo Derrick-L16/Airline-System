@@ -9,6 +9,7 @@ namespace AirlineSystem.Controllers;
 public class AdminController(DB db, Helper hp) : Controller
 {
     private const int FlightsPerPage = 10;
+    private const int BookingsPerPage = 10;
     private const string MasterAdminEmail = "a1@gmail.com";
 
     private bool IsMasterAdmin() =>
@@ -288,7 +289,7 @@ public class AdminController(DB db, Helper hp) : Controller
 
     // GET: Admin/AdminFlightTable?page=1&searchBy=DepartureCountry&searchTerm=Malaysia
     [Authorize(Roles = "Admin")]
-    public IActionResult AdminFlightTable(int page = 1, string searchBy = "DepartureCountry", string searchTerm = "")
+    public IActionResult AdminFlightTable(int page = 1, string searchBy = "DepartureCountry", string searchTerm = "", string sortBy = "", string sortDirection = "", bool partial = false)
     {
         searchTerm = searchTerm.Trim();
         var totalAvailableFlights = db.Flights.Count();
@@ -308,6 +309,12 @@ public class AdminController(DB db, Helper hp) : Controller
                 case "DestinationCountry":
                     flightsQuery = flightsQuery.Where(f => f.ArrivalAirport.Country!.CountryName.Contains(searchTerm));
                     break;
+                case "DepartureAirport":
+                    flightsQuery = flightsQuery.Where(f => f.DepartureAirport.AirportName.Contains(searchTerm));
+                    break;
+                case "DestinationAirport":
+                    flightsQuery = flightsQuery.Where(f => f.ArrivalAirport.AirportName.Contains(searchTerm));
+                    break;
                 case "TravelDate":
                     if (DateOnly.TryParse(searchTerm, out var travelDate))
                     {
@@ -326,9 +333,19 @@ public class AdminController(DB db, Helper hp) : Controller
                     break;
             }
         }
-        else if (searchBy is not ("DepartureCountry" or "DestinationCountry" or "TravelDate"))
+        else if (searchBy is not ("DepartureCountry" or "DestinationCountry" or "DepartureAirport" or "DestinationAirport" or "TravelDate"))
         {
             searchBy = "DepartureCountry";
+        }
+
+        if (sortBy != "TravelDate")
+        {
+            sortBy = "";
+            sortDirection = "";
+        }
+        else if (sortDirection is not ("asc" or "desc"))
+        {
+            sortDirection = "asc";
         }
 
         var totalFlights = flightsQuery.Count();
@@ -336,16 +353,21 @@ public class AdminController(DB db, Helper hp) : Controller
         page = Math.Max(page, 1);
 
         if (pageCount > 0 && page > pageCount)
-            return RedirectToAction(nameof(AdminFlightTable), new { page = pageCount, searchBy, searchTerm });
+            return RedirectToAction(nameof(AdminFlightTable), new { page = pageCount, searchBy, searchTerm, sortBy, sortDirection });
 
-        var flights = flightsQuery
-            .OrderBy(f => f.DepartureTime)
+        var orderedFlights = sortBy == "TravelDate" && sortDirection == "desc"
+            ? flightsQuery.OrderByDescending(f => f.DepartureTime)
+            : sortBy == "TravelDate"
+                ? flightsQuery.OrderBy(f => f.DepartureTime)
+                : flightsQuery.OrderByDescending(f => f.DepartureTime);
+
+        var flights = orderedFlights
             .ThenBy(f => f.FlightId)
             .Skip((page - 1) * FlightsPerPage)
             .Take(FlightsPerPage)
             .ToList();
 
-        return View(new AdminFlightTableVM
+        var viewModel = new AdminFlightTableVM
         {
             Flights = flights,
             Page = page,
@@ -353,8 +375,14 @@ public class AdminController(DB db, Helper hp) : Controller
             TotalFlights = totalFlights,
             TotalAvailableFlights = totalAvailableFlights,
             SearchBy = searchBy,
-            SearchTerm = searchTerm
-        });
+            SearchTerm = searchTerm,
+            SortBy = sortBy,
+            SortDirection = sortDirection
+        };
+
+        return partial
+            ? PartialView("_AdminFlightTableResults", viewModel)
+            : View(viewModel);
     }
 
     // GET: Admin/Summary
@@ -392,6 +420,46 @@ public class AdminController(DB db, Helper hp) : Controller
         });
     }
 
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public IActionResult Bookings(string? searchReference, string? statusFilter, string? sortBy, string? sortDirection, int page = 1)
+    {
+        var vm = hp.BuildBookingListVM(
+            db.Bookings,
+            searchReference,
+            statusFilter,
+            sortBy,
+            sortDirection,
+            page,
+            isAdmin: true,
+            pageSize: BookingsPerPage);
+
+        return Request.IsAjax()
+            ? PartialView("_BookingListResults", vm)
+            : View(vm);
+    }
+
+    [HttpGet]
+    [Authorize(Roles = "Admin")]
+    public IActionResult BookingDetails(int bookingId)
+    {
+        var booking = db.Bookings
+            .Include(b => b.Member)
+            .Include(b => b.Flight).ThenInclude(f => f.FlightCompany)
+            .Include(b => b.Flight).ThenInclude(f => f.DepartureAirport)
+            .Include(b => b.Flight).ThenInclude(f => f.ArrivalAirport)
+            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Seat)
+            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Passenger).ThenInclude(p => p.Nationality)
+            .Include(b => b.BookingPassengers).ThenInclude(bp => bp.Meal)
+            .Include(b => b.Payment)
+            .FirstOrDefault(b => b.BookingId == bookingId);
+
+        if (booking is null)
+            return NotFound();
+
+        return View("~/Views/Home/BookingDetails.cshtml", booking);
+    }
+
     // GET: Admin/AdminFlightDetail?flightId=1
     [Authorize(Roles = "Admin")]
     public IActionResult AdminFlightDetail(int flightId)
@@ -423,11 +491,8 @@ public class AdminController(DB db, Helper hp) : Controller
 
         flight.DepartureAirportId = vm.DepartureAirportId;
         flight.ArrivalAirportId = vm.ArrivalAirportId;
-        var travelDate = vm.TravelDate!.Value.ToDateTime(TimeOnly.MinValue);
-        flight.DepartureTime = travelDate.Add(flight.DepartureTime.TimeOfDay);
-        flight.ArrivalTime = travelDate.Add(flight.ArrivalTime.TimeOfDay);
-        if (flight.ArrivalTime <= flight.DepartureTime)
-            flight.ArrivalTime = flight.ArrivalTime.AddDays(1);
+        flight.DepartureTime = vm.DepartureDateTime!.Value;
+        flight.ArrivalTime = vm.ArrivalDateTime!.Value;
         flight.BasePrice = vm.BasePrice;
         db.SaveChanges();
 
@@ -440,23 +505,42 @@ public class AdminController(DB db, Helper hp) : Controller
     [Authorize(Roles = "Admin")]
     public IActionResult DeleteFlight(int flightId)
     {
-        var flight = db.Flights.FirstOrDefault(f => f.FlightId == flightId);
-        if (flight is null)
+        return DeleteFlights([flightId]);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public IActionResult DeleteFlights(int[]? flightIds)
+    {
+        var selectedFlightIds = (flightIds ?? [])
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        if (selectedFlightIds.Count == 0)
+        {
+            TempData["Info"] = "Select at least one flight to delete.";
+            return RedirectToAction(nameof(AdminFlightTable));
+        }
+
+        var flights = db.Flights.Where(f => selectedFlightIds.Contains(f.FlightId)).ToList();
+        if (flights.Count == 0)
             return NotFound();
 
         using var transaction = db.Database.BeginTransaction();
-        var bookingIds = db.Bookings.Where(b => b.FlightId == flightId).Select(b => b.BookingId).ToList();
-        var seatIds = db.Seats.Where(s => s.FlightId == flightId).Select(s => s.SeatId).ToList();
+        var bookingIds = db.Bookings.Where(b => selectedFlightIds.Contains(b.FlightId)).Select(b => b.BookingId).ToList();
+        var seatIds = db.Seats.Where(s => selectedFlightIds.Contains(s.FlightId)).Select(s => s.SeatId).ToList();
 
         db.BookingPassengers.RemoveRange(db.BookingPassengers.Where(bp => bookingIds.Contains(bp.BookingId) || seatIds.Contains(bp.SeatId)));
         db.Payments.RemoveRange(db.Payments.Where(p => bookingIds.Contains(p.BookingId)));
-        db.Bookings.RemoveRange(db.Bookings.Where(b => b.FlightId == flightId));
-        db.Seats.RemoveRange(db.Seats.Where(s => s.FlightId == flightId));
-        db.Flights.Remove(flight);
+        db.Bookings.RemoveRange(db.Bookings.Where(b => selectedFlightIds.Contains(b.FlightId)));
+        db.Seats.RemoveRange(db.Seats.Where(s => selectedFlightIds.Contains(s.FlightId)));
+        db.Flights.RemoveRange(flights);
         db.SaveChanges();
         transaction.Commit();
 
-        TempData["Info"] = "Flight deleted successfully.";
+        TempData["Info"] = $"{flights.Count} flight record(s) deleted successfully.";
         return RedirectToAction(nameof(AdminFlightTable));
     }
 
@@ -471,7 +555,8 @@ public class AdminController(DB db, Helper hp) : Controller
             DepartureAirportId = flight.DepartureAirportId,
             DestinationCountryId = flight.ArrivalAirport.CountryId,
             ArrivalAirportId = flight.ArrivalAirportId,
-            TravelDate = DateOnly.FromDateTime(flight.DepartureTime),
+            DepartureDateTime = flight.DepartureTime,
+            ArrivalDateTime = flight.ArrivalTime,
             BasePrice = flight.BasePrice
         };
         PopulateAdminFlightLists(vm);
@@ -488,8 +573,10 @@ public class AdminController(DB db, Helper hp) : Controller
 
     private void ValidateAdminFlight(AdminFlightDetailVM vm)
     {
-        if (vm.TravelDate.HasValue && vm.TravelDate.Value < DateOnly.FromDateTime(DateTime.Today))
-            ModelState.AddModelError(nameof(vm.TravelDate), "Travel date cannot be earlier than today.");
+        if (vm.DepartureDateTime.HasValue && vm.DepartureDateTime.Value.Date < DateTime.Today)
+            ModelState.AddModelError(nameof(vm.DepartureDateTime), "Travel date and time cannot be earlier than today.");
+        if (vm.DepartureDateTime.HasValue && vm.ArrivalDateTime.HasValue && vm.ArrivalDateTime <= vm.DepartureDateTime)
+            ModelState.AddModelError(nameof(vm.ArrivalDateTime), "Arrival date and time must be after the travel date and time.");
         if (!db.Airports.Any(a => a.AirportId == vm.DepartureAirportId && a.CountryId == vm.DepartureCountryId))
             ModelState.AddModelError(nameof(vm.DepartureAirportId), "Select an airport in the departure country.");
         if (!db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId && a.CountryId == vm.DestinationCountryId))

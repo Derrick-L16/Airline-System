@@ -28,9 +28,9 @@
             @if (User.IsInRole("Admin"))
             {
                 <a href="/Admin/AdminFlightTable" class="nav-tab @(currentPath == "/admin/adminflighttable" ? "active" : "")" aria-current="@(currentPath == "/admin/adminflighttable" ? "page" : null)">Main</a>
+                <a href="/Admin/Bookings" class="nav-tab @(currentPath == "/admin/bookings" || currentPath == "/admin/summary" || currentPath == "/admin/bookingdetails" ? "active" : "")" aria-current="@(currentPath == "/admin/bookings" ? "page" : null)">Bookings</a>
                 <a href="/Home/CreateFlight" class="nav-tab @(currentPath == "/home/createflight" ? "active" : "")" aria-current="@(currentPath == "/home/createflight" ? "page" : null)">Flight Management</a>
                 <a href="/Home/AddAirport" class="nav-tab @(currentPath == "/home/addairport" ? "active" : "")" aria-current="@(currentPath == "/home/addairport" ? "page" : null)">Airport Management</a>
-                <a href="/Admin/Summary" class="nav-tab @(currentPath == "/admin/summary" ? "active" : "")" aria-current="@(currentPath == "/admin/summary" ? "page" : null)">Summary</a>
                 <a href="/Admin/UserManagement" class="nav-tab @(currentPath == "/admin/usermanagement" ? "active" : "")" aria-current="@(currentPath == "/admin/usermanagement" ? "page" : null)">User Management</a>
                 <a href="/Admin/Queries" class="nav-tab @(currentPath == "/admin/queries" ? "active" : "")" aria-current="@(currentPath == "/admin/queries" ? "page" : null)">Reply Queries</a>
             }
@@ -39,7 +39,7 @@
                 <a href="/" class="nav-tab @(currentPath == "/" || currentPath == "/home/index" ? "active" : "")" aria-current="@(currentPath == "/" || currentPath == "/home/index" ? "page" : null)">Main</a>
                 @if (User.IsInRole("Member"))
                 {
-                    <a href="/Home/Orders" class="nav-tab @(currentPath == "/home/orders" ? "active" : "")" aria-current="@(currentPath == "/home/orders" ? "page" : null)">Orders</a>
+                    <a href="/Home/Orders" class="nav-tab @(currentPath == "/home/orders" || currentPath == "/home/bookingdetails" ? "active" : "")" aria-current="@(currentPath == "/home/orders" ? "page" : null)">Orders</a>
                     <a href="/Rewards" class="nav-tab @(currentPath == "/rewards" || currentPath == "/member/rewards" ? "active" : "")" aria-current="@(currentPath == "/rewards" || currentPath == "/member/rewards" ? "page" : null)">Rewards &amp; Vouchers</a>
                     <a href="/Support" class="nav-tab @(currentPath == "/support" || currentPath == "/member/support" ? "active" : "")" aria-current="@(currentPath == "/support" || currentPath == "/member/support" ? "page" : null)">Customer Support</a>
                 }

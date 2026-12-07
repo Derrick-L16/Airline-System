@@ -4,9 +4,14 @@
 }
 
 <div class="confirmation-container" style="max-width: 860px; margin: 30px auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 16px rgba(0,0,0,0.06); font-family: 'Roboto', sans-serif;">
+    @if (TempData["Error"] != null)
+    {
+        <div style="background: #fef2f2; border-bottom: 1px solid #fecaca; color: #991b1b; padding: 14px 24px; font-weight: 600; font-size: 14px;">
+            ⚠️ @TempData["Error"]
+        </div>
+    }
     <!-- Success Banner -->
     <div style="background: #3a8ef6; color: #fff; padding: 26px 30px; text-align: center;">
-        <div style="font-size: 40px; margin-bottom: 6px;">🎉</div>
         <h2 style="margin: 0; font-size: 24px; font-weight: 700; color: #fff;">Payment Successful! Your Flight is Booked!</h2>
         <p style="margin: 8px 0 0; opacity: 0.92; font-size: 15px;">Your flight reservation has been confirmed.</p>
     </div>
@@ -141,6 +146,33 @@
                     RM @Model.Payment.Amount.ToString("N2")
                 </div>
             </div>
+        </div>
+
+        <!-- Receipt Download & Email Receipt Card -->
+        <div style="background: #fff8fb; border: 1px solid #fbcfe8; border-radius: 10px; padding: 18px 20px; margin-bottom: 24px; display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <strong style="color: #1e293b; font-size: 15px; display: block;">Receipt &amp; Booking Copy</strong>
+                    <span style="color: #64748b; font-size: 13px;">Download your official PDF receipt or send a copy with all flight details to your email.</span>
+                </div>
+                <a href="/Home/DownloadReceipt?bookingId=@Model.BookingId"
+                   style="background: #ff6b9d; color: #fff; padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+                    📄 Download Receipt (PDF)
+                </a>
+            </div>
+
+            <form asp-controller="Home" asp-action="EmailReceipt" method="post" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid #fce7f3; padding-top: 14px; margin: 0;"
+                  onsubmit="const btn = this.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Sending...';">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="bookingId" value="@Model.BookingId" />
+                <label for="receipt-email-input" style="font-size: 13px; font-weight: 700; color: #334155;">Email Receipt To:</label>
+                <input id="receipt-email-input" type="email" name="recipientEmail" value="@(Model.Member?.Email ?? User.Identity?.Name)" required
+                       placeholder="Enter email address"
+                       style="flex: 1; min-width: 220px; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; color: #1e293b;" />
+                <button type="submit" style="background: #3a8ef6; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap;">
+                    ✉️ Send Email Receipt
+                </button>
+            </form>
         </div>
 
         <!-- Navigation Actions (Solid Buttons) -->

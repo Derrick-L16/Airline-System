@@ -1,0 +1,158 @@
+@model BookingListVM
+@{
+    var controller = Model.IsAdmin ? "Admin" : "Home";
+    var action = Model.IsAdmin ? "Bookings" : "Orders";
+
+    string PageUrl(int page) =>
+        Url.Action(action, controller, new
+        {
+            searchReference = Model.SearchReference,
+            statusFilter = Model.StatusFilter,
+            sortBy = Model.SortBy,
+            sortDirection = Model.SortDirection,
+            page
+        }) ?? "#";
+
+    string SortUrl(string sortBy)
+    {
+        var nextDirection = Model.SortBy == sortBy && Model.SortDirection == "asc" ? "desc" : "asc";
+        return Url.Action(action, controller, new
+        {
+            searchReference = Model.SearchReference,
+            statusFilter = Model.StatusFilter,
+            sortBy,
+            sortDirection = nextDirection,
+            page = 1
+        }) ?? "#";
+    }
+
+    string SortMarker(string sortBy) => Model.SortBy == sortBy ? (Model.SortDirection == "asc" ? " ↑" : " ↓") : "";
+
+    var startPage = Math.Max(1, Model.Page - 2);
+    var endPage = Math.Min(Model.PageCount, startPage + 4);
+    startPage = Math.Max(1, endPage - 4);
+}
+
+<div class="booking-results-meta" data-sort-by="@Model.SortBy" data-sort-direction="@Model.SortDirection">
+    <span><strong>@Model.TotalCount</strong> booking(s) found</span>
+    <span>Page <strong>@Model.Page</strong> of <strong>@Model.PageCount</strong></span>
+</div>
+
+<div class="booking-results-table-wrap">
+    <table class="booking-results-table">
+        <thead>
+            <tr>
+                <th><a data-booking-results href="@SortUrl("Reference")">Booking Reference@(SortMarker("Reference"))</a></th>
+                @if (Model.IsAdmin)
+                {
+                    <th>Member</th>
+                }
+                <th>Flight / Route</th>
+                <th>Passengers</th>
+                <th><a data-booking-results href="@SortUrl("BookingDate")">Booked On@(SortMarker("BookingDate"))</a></th>
+                <th><a data-booking-results href="@SortUrl("Status")">Status@(SortMarker("Status"))</a></th>
+                <th><a data-booking-results href="@SortUrl("Amount")">Total Paid@(SortMarker("Amount"))</a></th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Bookings.Count == 0)
+            {
+                <tr>
+                    <td colspan="@(Model.IsAdmin ? 8 : 7)" class="booking-empty">
+                        No bookings match your search.
+                    </td>
+                </tr>
+            }
+            @foreach (var booking in Model.Bookings)
+            {
+                <tr>
+                    <td><strong class="booking-ref-code">@booking.BookingReference</strong></td>
+                    @if (Model.IsAdmin)
+                    {
+                        <td>
+                            <strong>@(booking.Member?.Name ?? "Member")</strong>
+                            @if (!string.IsNullOrWhiteSpace(booking.Member?.Email))
+                            {
+                                <div class="booking-subtext">@booking.Member.Email</div>
+                            }
+                        </td>
+                    }
+                    <td>
+                        <strong>@booking.Flight.FlightCompany.CompanyName @booking.Flight.FlightNumber</strong>
+                        <div class="booking-subtext">
+                            <span style="color: #3a8ef6; font-weight: 600;">@booking.Flight.DepartureAirport.AirportName</span>
+                            <span style="color: #ff6b9d; font-weight: 800; padding: 0 3px;">→</span>
+                            <span style="color: #ff6b9d; font-weight: 600;">@booking.Flight.ArrivalAirport.AirportName</span>
+                        </div>
+                    </td>
+                    <td>@booking.BookingPassengers.Count</td>
+                    <td>@booking.BookingDate.ToString("dd MMM yyyy, h:mm tt")</td>
+                    <td>
+                        <span class="booking-status @(booking.BookingStatus == "Cancelled" ? "cancelled" : "confirmed")">
+                            ● @booking.BookingStatus
+                        </span>
+                    </td>
+                    <td>
+                        <strong class="booking-amount">RM @(booking.Payment?.Amount.ToString("N2") ?? "0.00")</strong>
+                    </td>
+                    <td>
+                        <div class="booking-row-actions">
+                            @if (Model.IsAdmin)
+                            {
+                                <a class="booking-details-link" asp-controller="Admin" asp-action="BookingDetails" asp-route-bookingId="@booking.BookingId">Details</a>
+                            }
+                            else
+                            {
+                                <a class="booking-details-link" asp-controller="Home" asp-action="BookingDetails" asp-route-bookingId="@booking.BookingId">Details</a>
+                                @if (booking.BookingStatus != "Cancelled")
+                                {
+                                    <form asp-controller="Home" asp-action="CancelBooking" method="post" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="bookingId" value="@booking.BookingId" />
+                                        <button class="booking-cancel-link" type="submit">Cancel</button>
+                                    </form>
+                                }
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="booking-pager">
+    <span>Showing @Model.Bookings.Count of @Model.TotalCount booking(s)</span>
+    <div class="booking-pager-links">
+        @if (Model.Page > 1)
+        {
+            <a data-booking-results href="@PageUrl(Model.Page - 1)">Previous</a>
+        }
+        else
+        {
+            <span class="disabled">Previous</span>
+        }
+
+        @for (var p = startPage; p <= endPage; p++)
+        {
+            if (p == Model.Page)
+            {
+                <span class="current">@p</span>
+            }
+            else
+            {
+                <a data-booking-results href="@PageUrl(p)">@p</a>
+            }
+        }
+
+        @if (Model.Page < Model.PageCount)
+        {
+            <a data-booking-results href="@PageUrl(Model.Page + 1)">Next</a>
+        }
+        else
+        {
+            <span class="disabled">Next</span>
+        }
+    </div>
+</div>
