@@ -775,12 +775,18 @@ public class HomeController(DB db,
         return System.Text.Json.JsonSerializer.Deserialize<List<PassengerBookingInputVM>>(json) ?? [];
     }
 
-    private static bool ValidatePassengerDetails(int pax, List<PassengerBookingInputVM>? passengers, out string? error)
+    private static bool ValidatePassengerDetails(int pax, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] List<PassengerBookingInputVM>? passengers, out string? error)
     {
         error = null;
-        if (pax is < 1 or > 9 || passengers is null || passengers.Count != pax || passengers.Any(p => string.IsNullOrWhiteSpace(p.Name) || string.IsNullOrWhiteSpace(p.Gender) || string.IsNullOrWhiteSpace(p.PassportNumber) || !p.PassportExpiryDate.HasValue || p.PassportExpiryDate.Value.Date <= DateTime.Today))
+        if (pax is < 1 or > 9 || passengers is null || passengers.Count != pax || passengers.Any(p =>
+            string.IsNullOrWhiteSpace(p.Name) ||
+            string.IsNullOrWhiteSpace(p.Gender) ||
+            string.IsNullOrWhiteSpace(p.PassportNumber) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(p.PassportNumber.Trim(), @"^[A-Za-z]\d{8}$") ||
+            !p.PassportExpiryDate.HasValue ||
+            p.PassportExpiryDate.Value.Date <= DateTime.Today))
         {
-            error = "Enter a name, gender, passport number, and a future passport expiry date for every passenger.";
+            error = "Enter a name, gender, valid passport number (1 letter followed by 8 digits), and a future passport expiry date for every passenger.";
             return false;
         }
         return true;
@@ -789,12 +795,8 @@ public class HomeController(DB db,
     private bool TryCreatePassengers(Flight flight, int pax, List<PassengerBookingInputVM>? inputs, out List<CheckoutPassengerVM>? passengers, out string? error)
     {
         passengers = null;
-        error = null;
-        if (pax is < 1 or > 9 || inputs is null || inputs.Count != pax || inputs.Any(p => string.IsNullOrWhiteSpace(p.Name) || string.IsNullOrWhiteSpace(p.Gender) || string.IsNullOrWhiteSpace(p.PassportNumber) || !p.PassportExpiryDate.HasValue || p.PassportExpiryDate.Value.Date <= DateTime.Today))
-        {
-            error = "Enter a name, gender, passport number, and a future passport expiry date for every passenger.";
+        if (!ValidatePassengerDetails(pax, inputs, out error))
             return false;
-        }
         if (inputs.Select(p => p.SeatId).Distinct().Count() != pax)
         {
             error = "Each passenger must have a different seat.";

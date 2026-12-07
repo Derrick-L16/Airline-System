@@ -37,7 +37,6 @@
             else
             {
                 <a href="/" class="nav-tab @(currentPath == "/" || currentPath == "/home/index" ? "active" : "")" aria-current="@(currentPath == "/" || currentPath == "/home/index" ? "page" : null)">Main</a>
-                <a href="/Home/Contact" class="nav-tab @(currentPath == "/home/contact" ? "active" : "")">Contact Us</a>
                 @if (User.IsInRole("Member"))
                 {
                     <a href="/Home/Orders" class="nav-tab @(currentPath == "/home/orders" ? "active" : "")" aria-current="@(currentPath == "/home/orders" ? "page" : null)">Orders</a>

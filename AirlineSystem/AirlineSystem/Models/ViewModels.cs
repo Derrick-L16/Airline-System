@@ -63,10 +63,12 @@ public class RegisterVM
 
     [StringLength(20)]
     [DisplayName("Passport Number")]
+    [RegularExpression(@"^[A-Za-z]\d{8}$", ErrorMessage = "Format: 1 letter followed by 8 digits (e.g. A12345678)")]
     public string? PassportNo { get; set; }
 
     [DataType(DataType.Date)]
     [DisplayName("Passport Expiry Date")]
+    [FutureDate(ErrorMessage = "Passport expiry date must be later than today.")]
     public DateOnly? PassportExpiry { get; set; }
     [Required(ErrorMessage = "Please enter the SMS OTP.")]
     [DisplayName("SMS OTP")]
@@ -129,10 +131,12 @@ public class UpdateProfileVM
 
     [StringLength(20)]
     [DisplayName("Passport Number")]
+    [RegularExpression(@"^[A-Za-z]\d{8}$", ErrorMessage = "Format: 1 letter followed by 8 digits (e.g. A12345678)")]
     public string? PassportNo { get; set; }
 
     [DataType(DataType.Date)]
     [DisplayName("Passport Expiry Date")]
+    [FutureDate(ErrorMessage = "Passport expiry date must be later than today.")]
     public DateOnly? PassportExpiry { get; set; }
 }
 
@@ -352,8 +356,10 @@ public class PassengerBookingInputVM
     [Required]
     public string Gender { get; set; } = "";
     [Required, StringLength(30)]
+    [RegularExpression(@"^[A-Za-z]\d{8}$", ErrorMessage = "Format: 1 letter followed by 8 digits (e.g. A12345678)")]
     public string PassportNumber { get; set; } = "";
     [Required, DataType(DataType.Date)]
+    [FutureDate(ErrorMessage = "Passport expiry date must be later than today.")]
     public DateTime? PassportExpiryDate { get; set; }
     [Range(1, int.MaxValue, ErrorMessage = "Choose a seat.")]
     public int SeatId { get; set; }
@@ -449,4 +455,26 @@ public class MemberRewardsVM
     public int CurrentPoints { get; set; }
     public List<Voucher> ActiveVouchers { get; set; } = [];
     public List<Voucher> UsedVouchers { get; set; } = [];
+}
+
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field, AllowMultiple = false)]
+public sealed class FutureDateAttribute : ValidationAttribute
+{
+    public FutureDateAttribute()
+    {
+        ErrorMessage = "The {0} must be later than today.";
+    }
+
+    public override bool IsValid(object? value)
+    {
+        if (value is null) return true;
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        return value switch
+        {
+            DateOnly d => d > today,
+            DateTime dt => dt.Date > DateTime.Today,
+            _ => false
+        };
+    }
 }
