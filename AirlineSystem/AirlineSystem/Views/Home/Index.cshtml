@@ -5,8 +5,9 @@
 
 <div class="dj-page">
     <div class="dj-hero"><span class="dj-kicker">✈️ DreaméJet</span><h2 class="dj-title">Find your next flight</h2><p class="dj-subtitle">Search routes, compare available flights, and start your journey.</p></div>
-    <form class="dj-card" asp-controller="Home" asp-action="SearchFlights" method="get">
-        <div class="mb-3">
+    <form class="dj-card flight-search-form" asp-controller="Home" asp-action="SearchFlights" method="get">
+        <div class="flight-search-fields">
+        <div class="flight-search-field">
             <label asp-for="DepartureCountryId"></label>
             <select asp-for="DepartureCountryId" class="form-select country-select" data-airport-select="departure-airport">
                 <option value="" disabled selected hidden>Select departure country</option>
@@ -14,7 +15,7 @@
             </select>
             <span asp-validation-for="DepartureCountryId" class="text-danger"></span>
         </div>
-        <div class="mb-3">
+        <div class="flight-search-field">
             <label asp-for="DepartureAirportId"></label>
             <select asp-for="DepartureAirportId" id="departure-airport" class="form-select airport-select" disabled>
                 <option value="" disabled selected hidden>Select departure airport</option>
@@ -22,7 +23,7 @@
             </select>
             <span asp-validation-for="DepartureAirportId" class="text-danger"></span>
         </div>
-        <div class="mb-3">
+        <div class="flight-search-field">
             <label asp-for="DestinationCountryId"></label>
             <select asp-for="DestinationCountryId" class="form-select country-select" data-airport-select="destination-airport">
                 <option value="" disabled selected hidden>Select destination country</option>
@@ -30,7 +31,7 @@
             </select>
             <span asp-validation-for="DestinationCountryId" class="text-danger"></span>
         </div>
-        <div class="mb-3">
+        <div class="flight-search-field">
             <label asp-for="DestinationAirportId"></label>
             <select asp-for="DestinationAirportId" id="destination-airport" class="form-select airport-select" disabled>
                 <option value="" disabled selected hidden>Select destination airport</option>
@@ -38,25 +39,40 @@
             </select>
             <span asp-validation-for="DestinationAirportId" class="text-danger"></span>
         </div>
-        <div class="mb-3">
+        <div class="flight-search-field">
             <label asp-for="TravelDate"></label>
             <input asp-for="TravelDate" class="form-control" min="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")" />
             <span asp-validation-for="TravelDate" class="text-danger"></span>
         </div>
-        <div class="mb-3">
+        <div class="flight-search-field">
             <label asp-for="Pax"></label>
             <input asp-for="Pax" class="form-control" min="1" max="9" />
             <span asp-validation-for="Pax" class="text-danger"></span>
         </div>
-        <button type="submit" class="btn btn-primary">Search Flights</button>
+        </div>
+        <div class="flight-search-actions">
+            <button type="submit" class="btn btn-primary">Search Flights</button>
         @if (User.IsInRole("Admin"))
         {
             <a class="btn" asp-action="CreateFlight">Create Flight</a>
             <a class="btn" asp-action="AddAirport">Add Airport</a>
             <a class="btn" asp-controller="Admin" asp-action="AdminFlightTable">Admin Flight Table</a>
         }
+        </div>
     </form>
 </div>
+
+@section head {
+    <style>
+        .flight-search-form { margin: 0; }
+        .flight-search-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; }
+        .flight-search-field { min-width: 0; }
+        .flight-search-field label { margin-top: 0; }
+        .flight-search-field .text-danger { display: block; margin-top: 5px; font-size: 12px; }
+        .flight-search-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+        @@media (max-width: 700px) { .flight-search-fields { grid-template-columns: 1fr; } }
+    </style>
+}
 
 @section foot {
     <script>
@@ -73,5 +89,14 @@
             countrySelect.addEventListener('change', filterAirports);
             filterAirports();
         });
+
+        const flightTravelDate = document.getElementById('TravelDate');
+        if (flightTravelDate) {
+            flightTravelDate.addEventListener('keydown', event => {
+                if (event.key !== 'Tab') event.preventDefault();
+            });
+            flightTravelDate.addEventListener('paste', event => event.preventDefault());
+            flightTravelDate.addEventListener('drop', event => event.preventDefault());
+        }
     </script>
 }

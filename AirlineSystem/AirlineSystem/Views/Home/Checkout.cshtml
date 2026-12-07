@@ -135,7 +135,7 @@
                 <input type="hidden" name="selectedMealId" value="@(Model.SelectedMealId ?? 0)" />
 
                 <div style="display: flex; gap: 14px; align-items: center;">
-                    <a href="/Home/SelectSeat?flightId=@Model.Flight.FlightId&pax=@Model.Pax" 
+                    <a href="/Home/SelectMeal?flightId=@Model.Flight.FlightId&pax=@Model.Pax&selectedSeatIds=@Model.SelectedSeatIds" 
                        style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 14px 22px; border-radius: 8px; text-decoration: none; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; transition: background 0.15s ease;">
                         &larr; Back
                     </a>

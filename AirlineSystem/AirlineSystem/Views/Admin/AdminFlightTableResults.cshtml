@@ -9,22 +9,35 @@
         sortDirection = Model.SortDirection
     }) ?? "#";
 
-    var nextSortDirection = Model.SortBy != "TravelDate" || Model.SortDirection == "desc" ? "asc" : "desc";
+    var nextFlightNumberSortDirection = Model.SortBy != "FlightNumber" || Model.SortDirection == "asc" ? "desc" : "asc";
+    var nextTravelDateSortDirection = Model.SortBy != "TravelDate" || Model.SortDirection == "desc" ? "asc" : "desc";
+    var flightNumberMarker = Model.SortBy == "FlightNumber"
+        ? Model.SortDirection == "asc" ? " ↑" : " ↓"
+        : "";
     var travelDateMarker = Model.SortBy == "TravelDate"
         ? Model.SortDirection == "asc" ? " ↑" : " ↓"
         : "";
+    var flightNumberSortUrl = Url.Action("AdminFlightTable", "Admin", new
+    {
+        page = 1,
+        searchBy = Model.SearchBy,
+        searchTerm = Model.SearchTerm,
+        sortBy = "FlightNumber",
+        sortDirection = nextFlightNumberSortDirection
+    }) ?? "#";
     var travelDateSortUrl = Url.Action("AdminFlightTable", "Admin", new
     {
         page = 1,
         searchBy = Model.SearchBy,
         searchTerm = Model.SearchTerm,
         sortBy = "TravelDate",
-        sortDirection = nextSortDirection
+        sortDirection = nextTravelDateSortDirection
     }) ?? "#";
 }
 
 <div class="flight-results-meta">
     <span><strong>@Model.TotalFlights</strong> flight(s) found</span>
+    <span>Page <strong>@Model.Page</strong> of <strong>@Model.PageCount</strong></span>
 </div>
 
 @if (!Model.Flights.Any())
@@ -41,7 +54,7 @@ else
         <thead>
             <tr>
                 <th class="flight-select-column"><input type="checkbox" class="flight-select-all" aria-label="Select all flights on this page" /></th>
-                <th>Flight</th>
+                <th><a data-flight-results href="@flightNumberSortUrl">Flight@(flightNumberMarker)</a></th>
                 <th>Departure</th>
                 <th>Destination</th>
                 <th><a data-flight-results href="@travelDateSortUrl">Travel Date@(travelDateMarker)</a></th>

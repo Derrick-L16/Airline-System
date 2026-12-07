@@ -23,6 +23,17 @@ public class AdminController(DB db, Helper hp) : Controller
         return View(model);
     }
 
+    [Authorize(Roles = "Admin")]
+    public IActionResult AirlinesList()
+    {
+        var airlines = db.FlightCompanies
+            .AsNoTracking()
+            .OrderBy(company => company.CompanyName)
+            .ToList();
+
+        return View("~/Views/Admin/Airlines.cshtml", airlines);
+    }
+
     // GET: Admin/Queries
     [Route("Admin/Queries")]
     [Authorize(Roles = "Admin")]
@@ -338,14 +349,14 @@ public class AdminController(DB db, Helper hp) : Controller
             searchBy = "DepartureCountry";
         }
 
-        if (sortBy != "TravelDate")
+        if (sortBy is not ("FlightNumber" or "TravelDate"))
         {
-            sortBy = "";
-            sortDirection = "";
+            sortBy = "FlightNumber";
+            sortDirection = "desc";
         }
         else if (sortDirection is not ("asc" or "desc"))
         {
-            sortDirection = "asc";
+            sortDirection = sortBy == "FlightNumber" ? "desc" : "asc";
         }
 
         var totalFlights = flightsQuery.Count();
@@ -355,11 +366,14 @@ public class AdminController(DB db, Helper hp) : Controller
         if (pageCount > 0 && page > pageCount)
             return RedirectToAction(nameof(AdminFlightTable), new { page = pageCount, searchBy, searchTerm, sortBy, sortDirection });
 
+        // Flight numbers are generated from FlightId, so FlightId preserves their numeric order.
         var orderedFlights = sortBy == "TravelDate" && sortDirection == "desc"
             ? flightsQuery.OrderByDescending(f => f.DepartureTime)
             : sortBy == "TravelDate"
                 ? flightsQuery.OrderBy(f => f.DepartureTime)
-                : flightsQuery.OrderByDescending(f => f.DepartureTime);
+                : sortDirection == "asc"
+                    ? flightsQuery.OrderBy(f => f.FlightId)
+                    : flightsQuery.OrderByDescending(f => f.FlightId);
 
         var flights = orderedFlights
             .ThenBy(f => f.FlightId)
@@ -381,7 +395,7 @@ public class AdminController(DB db, Helper hp) : Controller
         };
 
         return partial
-            ? PartialView("_AdminFlightTableResults", viewModel)
+            ? PartialView("AdminFlightTableResults", viewModel)
             : View(viewModel);
     }
 

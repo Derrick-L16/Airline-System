@@ -1,26 +1,45 @@
 @model SelectSeatVM
-@{ ViewBag.Title = "Select Your Seats"; var leftSeats = Model.Seats.Where(s => s.SeatNumber.EndsWith("1")); var rightSeats = Model.Seats.Where(s => s.SeatNumber.EndsWith("2")); }
-<div class="dj-page"><div class="dj-card" id="booking-step">
-    <h2>@Model.Flight.FlightCompany.CompanyName @Model.Flight.FlightNumber</h2>
-    <p>@Model.Flight.DepartureAirport.AirportName → @Model.Flight.ArrivalAirport.AirportName</p>
-    <p>Select a seat for each passenger. The first seat selected is for Passenger 1, the second is for Passenger 2, and so on.</p>
-    <p class="seat-legend"><span class="available-key"></span> Available <span class="unavailable-key"></span> Unavailable</p>
-    <form asp-action="SelectMeals" method="post" data-ajax="true" data-ajax-update="#booking-step" data-ajax-mode="replace">
+@{
+    ViewBag.Title = "Select Your Seats";
+    var leftSeats = Model.Seats.Where(s => s.SeatNumber.EndsWith("1"));
+    var rightSeats = Model.Seats.Where(s => s.SeatNumber.EndsWith("2"));
+}
+
+<div class="dj-page seat-selection-page" id="booking-step">
+    <div class="dj-hero booking-progress-hero">
+        <div>
+            <span class="dj-kicker">💺 Seat selection</span>
+            <h2 class="dj-title">@Model.Flight.FlightCompany.CompanyName @Model.Flight.FlightNumber</h2>
+            <p class="dj-subtitle seat-route"><strong>@Model.Flight.DepartureAirport.AirportName → @Model.Flight.ArrivalAirport.AirportName</strong></p>
+        </div>
+        <div class="booking-stepper" aria-label="Booking progress"><span><b>1</b> Passenger details</span><i></i><span class="is-current"><b>2</b> Seats &amp; meals</span><i></i><span><b>3</b> Payment</span></div>
+    </div>
+
+    <form class="dj-card seat-selection-card" asp-action="SelectMeals" method="post" data-ajax="true" data-ajax-update="#booking-step" data-ajax-mode="replace">
         @Html.AntiForgeryToken()
-        <input type="hidden" name="flightId" value="@Model.Flight.FlightId" /><input type="hidden" name="pax" value="@Model.Pax" /><input type="hidden" id="selected-seat-ids" name="selectedSeatIds" />
-        <div class="aircraft"><div class="cockpit">Front of aircraft</div><div class="seat-map">
-            <div class="seat-column">@foreach (var seat in leftSeats) { if (seat.SeatAvailability) { <button type="button" class="seat available" data-id="@seat.SeatId">@seat.SeatNumber</button> } else { <button type="button" class="seat unavailable" disabled>@seat.SeatNumber</button> } }</div>
-            <div class="aisle">AISLE</div>
-            <div class="seat-column">@foreach (var seat in rightSeats) { if (seat.SeatAvailability) { <button type="button" class="seat available" data-id="@seat.SeatId">@seat.SeatNumber</button> } else { <button type="button" class="seat unavailable" disabled>@seat.SeatNumber</button> } }</div>
-        </div></div>
-        <p id="selected-seat" class="mt-3">Select a seat for Passenger 1.</p>
-        <button type="submit" id="continue-booking" class="btn btn-primary" disabled>Continue to Meal Selection &rarr;</button> <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        <input type="hidden" name="flightId" value="@Model.Flight.FlightId" />
+        <input type="hidden" name="pax" value="@Model.Pax" />
+        <input type="hidden" id="selected-seat-ids" name="selectedSeatIds" />
+
+        <p id="selected-seat" class="seat-selection-status">Select a seat for Passenger 1.</p>
+        <div class="aircraft">
+            <div class="cockpit">Front of aircraft</div>
+            <div class="seat-map">
+                <div class="seat-column">@foreach (var seat in leftSeats) { if (seat.SeatAvailability) { <button type="button" class="seat available" data-id="@seat.SeatId">@seat.SeatNumber</button> } else { <button type="button" class="seat unavailable" disabled>@seat.SeatNumber</button> } }</div>
+                <div class="aisle">AISLE</div>
+                <div class="seat-column">@foreach (var seat in rightSeats) { if (seat.SeatAvailability) { <button type="button" class="seat available" data-id="@seat.SeatId">@seat.SeatNumber</button> } else { <button type="button" class="seat unavailable" disabled>@seat.SeatNumber</button> } }</div>
+            </div>
+        </div>
+        <p class="seat-selection-help">Select a seat for each passenger. The first seat selected is for Passenger 1, the second is for Passenger 2, and so on.</p>
+        <div class="seat-legend"><span><i class="available-key"></i>Available</span><span><i class="unavailable-key"></i>Unavailable</span></div>
+        <div class="seat-selection-actions"><button type="submit" id="continue-booking" disabled>Proceed to Meal Selection</button><a asp-action="InputPassengerDetails" asp-route-flightId="@Model.Flight.FlightId" asp-route-pax="@Model.Pax" class="seat-cancel">&larr; Back</a></div>
     </form>
-</div></div>
+</div>
+
 @section head { <style>
-    .aircraft{max-width:360px;margin:1rem 0;padding:1rem;border:2px solid #777;border-radius:80px 80px 20px 20px}.cockpit{text-align:center;font-weight:bold;margin-bottom:1rem}.seat-map{display:grid;grid-template-columns:1fr 64px 1fr;gap:1rem}.seat-column{display:flex;flex-direction:column;gap:.75rem}.aisle{display:flex;align-items:center;justify-content:center;color:#777;font-size:.75rem;writing-mode:vertical-rl}.seat{min-height:46px;border:2px solid #333;border-radius:8px;font-weight:bold}.seat.available{background:#d9f7df;cursor:pointer}.seat.available:hover,.seat.selected{background:#2f9e44;color:#fff}.seat.unavailable{background:#bdbdbd;color:#666;border-color:#999;cursor:not-allowed}.available-key,.unavailable-key{display:inline-block;width:14px;height:14px;margin:0 .35rem 0 1rem;vertical-align:middle;border:1px solid #555}.available-key{background:#d9f7df}.unavailable-key{background:#bdbdbd}
+    .seat-selection-page { max-width: 760px; }.seat-route strong { color: #1e293b; font-size: 15px; }.seat-selection-card { margin: 0; }.seat-selection-status { margin: 0 0 16px; color: #1e293b; font-size: 16px; font-weight: 700; }.aircraft { max-width: 360px; margin: 0; padding: 18px; border: 2px solid #94a3b8; border-radius: 80px 80px 20px 20px; background: #fff; }.cockpit { margin-bottom: 16px; color: #1e293b; font-weight: 800; text-align: center; }.seat-map { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 16px; }.seat-column { display: flex; flex-direction: column; gap: 12px; }.aisle { display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 11px; writing-mode: vertical-rl; }.seat { min-height: 46px; border: 1px solid #bbf7d0; border-radius: 8px; color: #166534; font-weight: 800; }.seat.available { background: #dcfce7; cursor: pointer; }.seat.available:hover, .seat.selected { border-color: #16a34a; background: #16a34a; color: #fff; }.seat.unavailable { border-color: #cbd5e1; background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }.seat-selection-help { margin: 20px 0 12px; color: #64748b; font-size: 14px; line-height: 1.5; white-space: nowrap; }.seat-legend { display: flex; flex-wrap: wrap; gap: 18px; color: #475569; font-size: 13px; }.seat-legend span { display: inline-flex; align-items: center; gap: 7px; }.available-key, .unavailable-key { display: inline-block; width: 14px; height: 14px; border: 1px solid #94a3b8; border-radius: 3px; }.available-key { background: #dcfce7; border-color: #86efac; }.unavailable-key { background: #e2e8f0; }.seat-selection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }.seat-selection-actions button { display: inline-flex; align-items: center; gap: 8px; }.seat-selection-actions button:disabled { cursor: not-allowed; opacity: .55; }.seat-cancel { display: inline-block; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 8px; color: #475569; font-size: 14px; font-weight: 700; text-decoration: none; }.seat-cancel:hover { background: #f8fafc; color: #1e293b; }
 </style> }
 @section foot { <script>
-    const maximumSeats=@Model.Pax,selected=[],selectedInput=document.getElementById('selected-seat-ids'),message=document.getElementById('selected-seat'),continueButton=document.getElementById('continue-booking');
-    document.querySelectorAll('.seat.available').forEach(seat=>seat.addEventListener('click',()=>{const id=seat.dataset.id,position=selected.indexOf(id);if(position>=0){selected.splice(position,1);seat.classList.remove('selected')}else if(selected.length<maximumSeats){selected.push(id);seat.classList.add('selected')}else{return}selectedInput.value=selected.join(',');message.textContent=selected.length===maximumSeats?'All passenger seats selected.':`Select a seat for Passenger ${selected.length+1}.`;continueButton.disabled=selected.length!==maximumSeats;}));
+    const maximumSeats = @Model.Pax, selected = [], selectedInput = document.getElementById('selected-seat-ids'), message = document.getElementById('selected-seat'), continueButton = document.getElementById('continue-booking');
+    document.querySelectorAll('.seat.available').forEach(seat => seat.addEventListener('click', () => { const id = seat.dataset.id, position = selected.indexOf(id); if (position >= 0) { selected.splice(position, 1); seat.classList.remove('selected'); } else if (selected.length < maximumSeats) { selected.push(id); seat.classList.add('selected'); } else { return; } selectedInput.value = selected.join(','); message.textContent = selected.length === maximumSeats ? 'All passenger seats selected.' : `Select a seat for Passenger ${selected.length + 1}.`; continueButton.disabled = selected.length !== maximumSeats; }));
 </script> }

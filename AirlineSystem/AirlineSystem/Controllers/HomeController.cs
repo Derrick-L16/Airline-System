@@ -203,7 +203,20 @@ public class HomeController(DB db,
     public IActionResult AddAirport()
     {
         PopulateAirportCountries();
-        return View(new Airport());
+        return View("~/Views/Admin/AddAirport.cshtml", new Airport());
+    }
+
+    [Authorize(Roles = "Admin")]
+    public IActionResult AirportsList()
+    {
+        var airports = db.Airports
+            .AsNoTracking()
+            .Include(airport => airport.Country)
+            .OrderBy(airport => airport.Country!.CountryName)
+            .ThenBy(airport => airport.AirportName)
+            .ToList();
+
+        return View("~/Views/Admin/Airports.cshtml", airports);
     }
 
     [HttpPost]
@@ -237,14 +250,14 @@ public class HomeController(DB db,
 
             Console.WriteLine("AIRPORT INSERTED SUCCESSFULLY");
 
-            TempData["Info"] = "Airport added successfully.";
+            TempData["Info"] = "New airport added successfully.";
             return RedirectToAction(nameof(AddAirport));
         }
 
         Console.WriteLine("AIRPORT NOT INSERTED");
 
         PopulateAirportCountries();
-        return View(airport);
+        return View("~/Views/Admin/AddAirport.cshtml", airport);
     }
 
     [HttpPost]
@@ -305,7 +318,7 @@ public class HomeController(DB db,
             EnsureFlightSeats(flight.FlightId);
 
             TempData["Info"] = "Flight created successfully.";
-            return RedirectToAction(nameof(CreateFlight));
+            return RedirectToAction("AdminFlightTable", "Admin");
         }
 
         PopulateFlightLists();
@@ -339,9 +352,9 @@ public class HomeController(DB db,
             if (index == 0 && columns[0].Equals("Action", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            if (columns.Length != 9)
+            if (columns.Length != 8)
             {
-                errors.Add($"Row {rowNumber}: expected 9 comma-separated columns.");
+                errors.Add($"Row {rowNumber}: expected 8 comma-separated columns.");
                 continue;
             }
 
@@ -381,13 +394,12 @@ public class HomeController(DB db,
                 continue;
             }
 
-            if (string.IsNullOrWhiteSpace(columns[2]) || columns[2].Length > 20 ||
-                !int.TryParse(columns[3], out var companyId) || !companyIds.Contains(companyId) ||
-                !int.TryParse(columns[4], out var departureAirportId) || !airportIds.Contains(departureAirportId) ||
-                !int.TryParse(columns[5], out var arrivalAirportId) || !airportIds.Contains(arrivalAirportId) ||
-                !DateTime.TryParse(columns[6], CultureInfo.InvariantCulture, DateTimeStyles.None, out var departureTime) ||
-                !DateTime.TryParse(columns[7], CultureInfo.InvariantCulture, DateTimeStyles.None, out var arrivalTime) ||
-                !decimal.TryParse(columns[8], CultureInfo.InvariantCulture, out var basePrice) ||
+            if (!int.TryParse(columns[2], out var companyId) || !companyIds.Contains(companyId) ||
+                !int.TryParse(columns[3], out var departureAirportId) || !airportIds.Contains(departureAirportId) ||
+                !int.TryParse(columns[4], out var arrivalAirportId) || !airportIds.Contains(arrivalAirportId) ||
+                !DateTime.TryParse(columns[5], CultureInfo.InvariantCulture, DateTimeStyles.None, out var departureTime) ||
+                !DateTime.TryParse(columns[6], CultureInfo.InvariantCulture, DateTimeStyles.None, out var arrivalTime) ||
+                !decimal.TryParse(columns[7], CultureInfo.InvariantCulture, out var basePrice) ||
                 basePrice <= 0 || departureAirportId == arrivalAirportId || arrivalTime <= departureTime)
             {
                 errors.Add($"Row {rowNumber}: check the flight details, IDs, times, and price.");
@@ -396,7 +408,8 @@ public class HomeController(DB db,
 
             operations.Add(new BatchFlightOperation(action, flightId, new Flight
             {
-                FlightNumber = columns[2],
+                // Flight numbers are assigned after the database generates the FlightId.
+                FlightNumber = $"PENDING-{Guid.NewGuid():N}",
                 FlightCompanyId = companyId,
                 DepartureAirportId = departureAirportId,
                 ArrivalAirportId = arrivalAirportId,
@@ -426,7 +439,6 @@ public class HomeController(DB db,
             {
                 var flight = flights[operation.FlightId];
                 var replacement = operation.Flight!;
-                flight.FlightNumber = replacement.FlightNumber;
                 flight.FlightCompanyId = replacement.FlightCompanyId;
                 flight.DepartureAirportId = replacement.DepartureAirportId;
                 flight.ArrivalAirportId = replacement.ArrivalAirportId;
@@ -447,7 +459,12 @@ public class HomeController(DB db,
 
         db.SaveChanges();
         foreach (var operation in operations.Where(o => o.Action == "INSERT"))
-            EnsureFlightSeats(operation.Flight!.FlightId);
+        {
+            var flight = operation.Flight!;
+            flight.FlightNumber = $"DJ{flight.FlightId:D3}";
+            EnsureFlightSeats(flight.FlightId);
+        }
+        db.SaveChanges();
         transaction.Commit();
 
         TempData["Info"] = $"Applied {operations.Count} batch flight operation(s).";
@@ -829,7 +846,9 @@ public class HomeController(DB db,
             Name = index == 0 ? member?.Name ?? "" : "",
             PassportNumber = index == 0 ? member?.PassportNo ?? "" : "",
             Gender = "",
-            PassportExpiryDate = DateTime.Today.AddYears(1)
+            PassportExpiryDate = index == 0
+                ? member?.PassportExpiry?.ToDateTime(TimeOnly.MinValue)
+                : null
         }).ToList();
 
         return View(new InputPassengerDetailsVM

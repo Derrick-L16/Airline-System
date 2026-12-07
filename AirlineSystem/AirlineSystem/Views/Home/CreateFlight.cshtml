@@ -67,8 +67,8 @@
         }
 
         <label asp-for="BatchRows"></label>
-        <textarea asp-for="BatchRows" rows="16" placeholder="Action,FlightId,FlightNumber,CompanyId,DepartureAirportId,ArrivalAirportId,DepartureTime,ArrivalTime,BasePrice&#10;INSERT,,DJ201,1,1,2,2026-12-01 09:00,2026-12-01 11:00,250.00&#10;UPDATE,15,DJ202,1,1,3,2026-12-03 10:00,2026-12-03 12:30,300.00&#10;DELETE,18,,,,,,, "></textarea>
-        <small>Use <b>INSERT</b> with an empty FlightId; use <b>UPDATE</b> or <b>DELETE</b> with a FlightId. Date format: <code>yyyy-MM-dd HH:mm</code>.</small>
+        <textarea asp-for="BatchRows" rows="16" placeholder="Action,FlightId,CompanyId,DepartureAirportId,ArrivalAirportId,DepartureTime,ArrivalTime,BasePrice&#10;INSERT,,1,1,2,2026-12-01 09:00,2026-12-01 11:00,250.00&#10;UPDATE,15,1,1,3,2026-12-03 10:00,2026-12-03 12:30,300.00&#10;DELETE,18,,,,,, "></textarea>
+        <small>Flight numbers are generated automatically. Use <b>INSERT</b> with an empty FlightId; use <b>UPDATE</b> or <b>DELETE</b> with a FlightId. Date format: <code>yyyy-MM-dd HH:mm</code>.</small>
 
         <section>
             <button type="submit">Apply Batch Changes</button>

@@ -4,22 +4,22 @@
     ViewBag.Title = "Admin | Add Airport";
 }
 
-<div class="dj-page airport-management-page"><div class="dj-hero"><span class="dj-kicker">📍 Flight operations</span><h2 class="dj-title">Airport management</h2><p class="dj-subtitle">Add a new airport to make more flight routes available.</p></div><form class="form dj-card airport-form" method="post">
+<div class="dj-page airport-management-page"><div class="dj-hero"><span class="dj-kicker">📍 Flight operations</span><h2 class="dj-title">Add Airports</h2><p class="dj-subtitle">Add a new airport to make more flight routes available.</p></div><form class="form dj-card airport-form" method="post">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="ModelOnly"></div>
 
     <div class="form-title">Add an airport</div>
-    <p class="airport-form-intro">Enter the airport name and assign it to its country.</p>
-
-    <label asp-for="AirportName">Airport name</label>
-    <input asp-for="AirportName" autofocus placeholder="e.g. Kuala Lumpur International Airport">
-    <span asp-validation-for="AirportName"></span>
+    <p class="airport-form-intro">Select the country, then enter the new airport name.</p>
 
     <label asp-for="CountryId">Country name</label>
     <select asp-for="CountryId" asp-items="ViewBag.Countries">
         <option value="0" disabled selected hidden>Select country</option>
     </select>
     <span asp-validation-for="CountryId"></span>
+
+    <label asp-for="AirportName">Airport name</label>
+    <input asp-for="AirportName" autofocus placeholder="e.g. Kuala Lumpur International Airport">
+    <span asp-validation-for="AirportName"></span>
 
     <section>
         <button type="submit">Add Airport</button>
