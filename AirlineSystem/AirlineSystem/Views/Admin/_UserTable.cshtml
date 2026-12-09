@@ -1,5 +1,4 @@
 @using X.PagedList
-@using X.PagedList.Mvc.Core
 @model IPagedList<User>
 
 @{
@@ -120,24 +119,51 @@ else
 }
 
 @{
-    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
-    options.LinkToFirstPageFormat = "First";
-    options.LinkToLastPageFormat = "Last";
-    options.LinkToPreviousPageFormat = "Previous";
-    options.LinkToNextPageFormat = "Next";
+    var startPage = Math.Max(1, Model.PageNumber - 2);
+    var endPage = Math.Min(Model.PageCount, startPage + 4);
+    startPage = Math.Max(1, endPage - 4);
 
-    var ajaxOptions = new AjaxOptions
+    string PageUrl(int p) => Url.Action("UserManagement", "Admin", new
     {
-        HttpMethod = "get",
-        UpdateTargetId = "target",
-        LoadingElementId = "#loader",
-    };
+        name = ViewBag.Name,
+        role = ViewBag.Role,
+        sort = ViewBag.Sort,
+        dir = ViewBag.Dir,
+        page = p
+    }) ?? "#";
 }
 
 <div class="user-pager">
-    @Html.PagedListPager(
-        Model,
-        p => $"?name={ViewBag.Name}&role={ViewBag.Role}&sort={ViewBag.Sort}&dir={ViewBag.Dir}&page={p}",
-        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions)
-    )
+    <span>Showing @Model.Count of @Model.TotalItemCount user(s)</span>
+    <div class="user-pager-links">
+        @if (Model.PageNumber > 1)
+        {
+            <a data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" href="@PageUrl(Model.PageNumber - 1)">Previous</a>
+        }
+        else
+        {
+            <span class="disabled">Previous</span>
+        }
+
+        @for (var p = startPage; p <= endPage; p++)
+        {
+            if (p == Model.PageNumber)
+            {
+                <span class="current">@p</span>
+            }
+            else
+            {
+                <a data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" href="@PageUrl(p)">@p</a>
+            }
+        }
+
+        @if (Model.PageNumber < Model.PageCount)
+        {
+            <a data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader" href="@PageUrl(Model.PageNumber + 1)">Next</a>
+        }
+        else
+        {
+            <span class="disabled">Next</span>
+        }
+    </div>
 </div>
