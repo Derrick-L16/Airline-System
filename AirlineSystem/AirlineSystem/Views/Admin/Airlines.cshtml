@@ -1,0 +1,43 @@
+@model List<FlightCompany>
+@{
+    ViewBag.Title = "Admin | Airlines";
+}
+
+<div class="dj-page airlines-page">
+    <div class="dj-hero">
+        <span class="dj-kicker">✈️ Airline directory</span>
+        <h2 class="dj-title">Airlines</h2>
+        <p class="dj-subtitle">View the flight companies available in DreaméJet.</p>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="dj-card airlines-empty">No airlines have been added yet.</div>
+    }
+    else
+    {
+        <div class="airline-list" aria-label="Flight companies">
+            @foreach (var airline in Model)
+            {
+                <article class="dj-card airline-card">
+                    <div class="airline-logo-wrap">
+                        <img src="@airline.LogoUrl" alt="@airline.CompanyName logo" class="airline-logo" onerror="this.closest('.airline-logo-wrap').classList.add('logo-unavailable'); this.remove();" />
+                    </div>
+                    <h3>@airline.CompanyName</h3>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@section head {
+    <style>
+        .airline-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+        .airline-card { display: flex; align-items: center; gap: 18px; min-height: 92px; margin: 0; padding: 18px 20px; }
+        .airline-logo-wrap { display: grid; place-items: center; flex: 0 0 64px; width: 64px; height: 64px; padding: 7px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-sizing: border-box; }
+        .airline-logo { width: 100%; height: 100%; object-fit: contain; }
+        .airline-logo-wrap.logo-unavailable::after { content: "✈"; color: #3a8ef6; font-size: 25px; }
+        .airline-card h3 { margin: 0; color: #1e293b; font-size: 17px; }
+        .airlines-empty { color: #64748b; }
+    </style>
+}

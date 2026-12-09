@@ -1,12 +1,12 @@
 @model InputPassengerDetailsVM
 @{ ViewBag.Title = "Passenger Details"; }
 
-<div class="booking-passenger-page">
-    <div class="booking-passenger-hero">
+<div class="dj-page booking-passenger-page">
+    <div class="dj-hero booking-passenger-hero">
         <div>
             <span class="booking-eyebrow">Step 1 of 3</span>
-            <h2>Tell us about your travellers</h2>
-            <p>Enter the travel details for each passenger. You can choose seats and meals after this step.</p>
+            <h2 class="dj-title">Tell us about your travellers</h2>
+            <p class="dj-subtitle">Enter the travel details for each passenger. You can choose seats and meals after this step.</p>
         </div>
         <div class="booking-stepper" aria-label="Booking progress">
             <span class="is-current"><b>1</b> Passenger details</span>
@@ -24,16 +24,16 @@
         <input type="hidden" name="pax" value="@Model.Pax" />
         @for (var i = 0; i < Model.Passengers.Count; i++)
         {
-            <section class="passenger-card">
+            <section class="dj-card passenger-card">
                 <div class="passenger-card-heading">
                     <span class="passenger-number">@(i + 1)</span>
                     <div><h3>Passenger @(i + 1)</h3><p>Travel document information</p></div>
                 </div>
                 <div class="passenger-fields">
                     <div><label asp-for="Passengers[i].Name">Full name</label><input asp-for="Passengers[i].Name" class="form-control" placeholder="As shown on your passport" /><span asp-validation-for="Passengers[i].Name" class="text-danger"></span></div>
-                    <div><label asp-for="Passengers[i].Gender">Gender</label><select asp-for="Passengers[i].Gender" class="form-select"><option value="">Select gender</option><option>Male</option><option>Female</option><option>Prefer not to say</option></select><span asp-validation-for="Passengers[i].Gender" class="text-danger"></span></div>
+                    <div><label asp-for="Passengers[i].Gender">Gender</label><select asp-for="Passengers[i].Gender" class="form-select"><option value="" disabled hidden>Select gender</option><option>Male</option><option>Female</option><option>Prefer not to say</option></select><span asp-validation-for="Passengers[i].Gender" class="text-danger"></span></div>
                     <div><label asp-for="Passengers[i].PassportNumber">Passport number</label><input asp-for="Passengers[i].PassportNumber" class="form-control" placeholder="e.g. A12345678" /><span asp-validation-for="Passengers[i].PassportNumber" class="text-danger"></span></div>
-                    <div><label asp-for="Passengers[i].PassportExpiryDate">Passport expiry date</label><input asp-for="Passengers[i].PassportExpiryDate" type="date" class="form-control" /><span asp-validation-for="Passengers[i].PassportExpiryDate" class="text-danger"></span></div>
+                    <div><label asp-for="Passengers[i].PassportExpiryDate">Passport expiry date</label><input asp-for="Passengers[i].PassportExpiryDate" type="date" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="Passengers[i].PassportExpiryDate" class="text-danger"></span></div>
                 </div>
             </section>
         }

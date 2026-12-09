@@ -5,6 +5,7 @@
 
 <div class="dj-page">
     <div class="dj-hero"><span class="dj-kicker">✈️ Flight search</span><h2 class="dj-title">Available flights</h2><p class="dj-subtitle">Choose the option that works best for your trip.</p></div>
+    <div class="available-flight-count"><strong>@Model.Flights.Count</strong> flight(s) available</div>
 
     @if (!Model.Flights.Any())
     {
@@ -12,7 +13,7 @@
     }
     else
     {
-        <div class="dj-card dj-table-wrap"><table class="flight-results-table">
+        <div class="flight-search-results-table-wrap"><table class="flight-results-table">
             <thead>
                 <tr><th>Flight</th><th>Route</th><th>Departure</th><th>Arrival</th><th>Price</th><th></th></tr>
             </thead>
@@ -37,5 +38,22 @@
         </table></div>
     }
 
-    <a asp-action="Index" class="btn btn-secondary">Change search</a>
+    <div class="flight-results-actions">
+        <a asp-action="Index" class="change-search-button">Change search</a>
+    </div>
 </div>
+
+@section head {
+    <style>
+        .flight-search-results-table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, .04); }
+        .available-flight-count { margin: 0 2px 12px; color: #64748b; font-size: 13px; }
+        .available-flight-count strong { color: #1e293b; }
+        .flight-search-results-table-wrap .flight-results-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .flight-search-results-table-wrap .flight-results-table th { padding: 13px 14px; background: #f8fafc; color: #64748b; text-align: left; text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .4px; white-space: nowrap; border-bottom: 1px solid #e2e8f0; }
+        .flight-search-results-table-wrap .flight-results-table td { padding: 13px 14px; border-top: 1px solid #f1f5f9; vertical-align: middle; }
+        .flight-search-results-table-wrap .flight-results-table tbody tr:hover { background: #fcfdff; }
+        .flight-results-actions { margin-top: 18px; }
+        .dj-page .change-search-button { display: inline-block; padding: 10px 16px; border-radius: 8px; background: #475569; color: #fff; font-weight: 700; text-decoration: none; }
+        .dj-page .change-search-button:hover { background: #1e293b; }
+    </style>
+}

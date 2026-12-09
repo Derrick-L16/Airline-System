@@ -34,11 +34,11 @@
         <span asp-validation-for="ArrivalAirportId"></span>
 
         <label asp-for="DepartureTime"></label>
-        <input asp-for="DepartureTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")">
+        <input asp-for="DepartureTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")" data-picker-only>
         <span asp-validation-for="DepartureTime"></span>
 
         <label asp-for="ArrivalTime"></label>
-        <input asp-for="ArrivalTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")">
+        <input asp-for="ArrivalTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")" data-picker-only>
         <span asp-validation-for="ArrivalTime"></span>
 
         <div class="form-title">Fare</div>
@@ -67,8 +67,8 @@
         }
 
         <label asp-for="BatchRows"></label>
-        <textarea asp-for="BatchRows" rows="16" placeholder="Action,FlightId,FlightNumber,CompanyId,DepartureAirportId,ArrivalAirportId,DepartureTime,ArrivalTime,BasePrice&#10;INSERT,,DJ201,1,1,2,2026-12-01 09:00,2026-12-01 11:00,250.00&#10;UPDATE,15,DJ202,1,1,3,2026-12-03 10:00,2026-12-03 12:30,300.00&#10;DELETE,18,,,,,,, "></textarea>
-        <small>Use <b>INSERT</b> with an empty FlightId; use <b>UPDATE</b> or <b>DELETE</b> with a FlightId. Date format: <code>yyyy-MM-dd HH:mm</code>.</small>
+        <textarea asp-for="BatchRows" rows="16" placeholder="Action,FlightId,CompanyId,DepartureAirportId,ArrivalAirportId,DepartureTime,ArrivalTime,BasePrice&#10;INSERT,,1,1,2,2026-12-01 09:00,2026-12-01 11:00,250.00&#10;UPDATE,15,1,1,3,2026-12-03 10:00,2026-12-03 12:30,300.00&#10;DELETE,18,,,,,, "></textarea>
+        <small>Flight numbers are generated automatically. Use <b>INSERT</b> with an empty FlightId; use <b>UPDATE</b> or <b>DELETE</b> with a FlightId. Date format: <code>yyyy-MM-dd HH:mm</code>.</small>
 
         <section>
             <button type="submit">Apply Batch Changes</button>
@@ -97,4 +97,17 @@
         .bulk-errors { color: #b42318; margin: 0 0 16px; padding-left: 1.25rem; font-size: 13px; }
         @@media (max-width: 800px) { .flight-tools { grid-template-columns: 1fr; } }
     </style>
+}
+
+@section foot {
+    <script>
+        document.querySelectorAll('[data-picker-only]').forEach(input => {
+            input.addEventListener('beforeinput', event => event.preventDefault());
+            input.addEventListener('paste', event => event.preventDefault());
+            input.addEventListener('drop', event => event.preventDefault());
+            input.addEventListener('keydown', event => {
+                if (event.key !== 'Tab') event.preventDefault();
+            });
+        });
+    </script>
 }

@@ -58,6 +58,7 @@
                 }
             </select>
             <span asp-validation-for="DestinationCountryId"></span>
+            <span id="matching-country-error" class="field-validation-error" hidden></span>
         </div>
         <div class="admin-flight-field">
             <label asp-for="ArrivalAirportId"></label>
@@ -100,21 +101,45 @@
 
 @section foot {
     <script>
-        function filterAirports(countrySelector, airportSelector) {
-            const country = document.querySelector(countrySelector);
-            const airport = document.querySelector(airportSelector);
-            const filter = () => {
-                for (const option of airport.options) {
-                    if (!option.value) continue;
-                    option.hidden = option.dataset.countryId !== country.value;
-                }
-                if (airport.selectedOptions[0]?.hidden) airport.value = '';
-            };
-            country.addEventListener('change', filter);
-            filter();
+        const departureCountry = document.querySelector('#departure-country');
+        const destinationCountry = document.querySelector('#destination-country');
+
+        function filterAirports(country, airport) {
+            for (const option of airport.options) {
+                if (!option.value) continue;
+                option.hidden = option.dataset.countryId !== country.value;
+            }
+            if (airport.selectedOptions[0]?.hidden) airport.value = '';
         }
-        filterAirports('#departure-country', '#departure-airport');
-        filterAirports('#destination-country', '#destination-airport');
+
+        const routeForm = document.querySelector('.admin-flight-form');
+        const matchingCountryError = document.querySelector('#matching-country-error');
+
+        function validateRouteCountries() {
+            const sameCountry = departureCountry.value && departureCountry.value === destinationCountry.value;
+            const message = 'Departure country and Destination country cannot be the same.';
+            departureCountry.setCustomValidity(sameCountry ? message : '');
+            destinationCountry.setCustomValidity(sameCountry ? message : '');
+            matchingCountryError.textContent = sameCountry ? message : '';
+            matchingCountryError.hidden = !sameCountry;
+            return !sameCountry;
+        }
+
+        function syncRouteOptions() {
+            filterAirports(departureCountry, document.querySelector('#departure-airport'));
+            filterAirports(destinationCountry, document.querySelector('#destination-airport'));
+            validateRouteCountries();
+        }
+
+        departureCountry.addEventListener('change', syncRouteOptions);
+        destinationCountry.addEventListener('change', syncRouteOptions);
+        routeForm.addEventListener('submit', event => {
+            if (!validateRouteCountries()) {
+                event.preventDefault();
+                destinationCountry.focus();
+            }
+        });
+        syncRouteOptions();
     </script>
 }
 

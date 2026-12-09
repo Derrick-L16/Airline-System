@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using X.PagedList.Extensions;
 
 namespace AirlineSystem.Controllers;
@@ -21,6 +23,17 @@ public class AdminController(DB db, Helper hp) : Controller
     {
         var model = db.Users;
         return View(model);
+    }
+
+    [Authorize(Roles = "Admin")]
+    public IActionResult AirlinesList()
+    {
+        var airlines = db.FlightCompanies
+            .AsNoTracking()
+            .OrderBy(company => company.CompanyName)
+            .ToList();
+
+        return View("~/Views/Admin/Airlines.cshtml", airlines);
     }
 
     // GET: Admin/Queries
@@ -338,14 +351,14 @@ public class AdminController(DB db, Helper hp) : Controller
             searchBy = "DepartureCountry";
         }
 
-        if (sortBy != "TravelDate")
+        if (sortBy is not ("FlightNumber" or "TravelDate"))
         {
-            sortBy = "";
-            sortDirection = "";
+            sortBy = "FlightNumber";
+            sortDirection = "desc";
         }
         else if (sortDirection is not ("asc" or "desc"))
         {
-            sortDirection = "asc";
+            sortDirection = sortBy == "FlightNumber" ? "desc" : "asc";
         }
 
         var totalFlights = flightsQuery.Count();
@@ -355,11 +368,14 @@ public class AdminController(DB db, Helper hp) : Controller
         if (pageCount > 0 && page > pageCount)
             return RedirectToAction(nameof(AdminFlightTable), new { page = pageCount, searchBy, searchTerm, sortBy, sortDirection });
 
+        // Flight numbers are generated from FlightId, so FlightId preserves their numeric order.
         var orderedFlights = sortBy == "TravelDate" && sortDirection == "desc"
             ? flightsQuery.OrderByDescending(f => f.DepartureTime)
             : sortBy == "TravelDate"
                 ? flightsQuery.OrderBy(f => f.DepartureTime)
-                : flightsQuery.OrderByDescending(f => f.DepartureTime);
+                : sortDirection == "asc"
+                    ? flightsQuery.OrderBy(f => f.FlightId)
+                    : flightsQuery.OrderByDescending(f => f.FlightId);
 
         var flights = orderedFlights
             .ThenBy(f => f.FlightId)
@@ -381,7 +397,7 @@ public class AdminController(DB db, Helper hp) : Controller
         };
 
         return partial
-            ? PartialView("_AdminFlightTableResults", viewModel)
+            ? PartialView("AdminFlightTableResults", viewModel)
             : View(viewModel);
     }
 
@@ -544,6 +560,162 @@ public class AdminController(DB db, Helper hp) : Controller
         return RedirectToAction(nameof(AdminFlightTable));
     }
 
+    [Authorize(Roles = "Admin")]
+    public IActionResult CreateFlight()
+    {
+        PopulateFlightLists();
+        var today = DateTime.Today;
+        return View("~/Views/Home/CreateFlight.cshtml", new CreateFlightVM { DepartureTime = today, ArrivalTime = today.AddHours(2) });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public IActionResult CreateFlight(CreateFlightVM vm)
+    {
+        ValidateCreateFlight(vm);
+        if (!ModelState.IsValid)
+        {
+            PopulateFlightLists();
+            return View("~/Views/Home/CreateFlight.cshtml", vm);
+        }
+
+        var flight = new Flight
+        {
+            FlightNumber = $"PENDING-{Guid.NewGuid():N}",
+            FlightCompanyId = vm.FlightCompanyId,
+            DepartureAirportId = vm.DepartureAirportId,
+            ArrivalAirportId = vm.ArrivalAirportId,
+            DepartureTime = vm.DepartureTime,
+            ArrivalTime = vm.ArrivalTime,
+            BasePrice = vm.BasePrice
+        };
+        db.Flights.Add(flight);
+        db.SaveChanges();
+        flight.FlightNumber = $"DJ{flight.FlightId:D3}";
+        EnsureFlightSeats(flight.FlightId);
+        db.SaveChanges();
+
+        TempData["Info"] = "Flight created successfully.";
+        return RedirectToAction(nameof(AdminFlightTable));
+    }
+
+    [Authorize(Roles = "Admin")]
+    public IActionResult AirportsList()
+    {
+        var airports = db.Airports.AsNoTracking().Include(a => a.Country)
+            .OrderBy(a => a.Country!.CountryName).ThenBy(a => a.AirportName).ToList();
+        return View("~/Views/Admin/Airports.cshtml", airports);
+    }
+
+    [Authorize(Roles = "Admin")]
+    public IActionResult AddAirport()
+    {
+        PopulateAirportCountries();
+        return View("~/Views/Admin/AddAirport.cshtml", new Airport());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public IActionResult AddAirport(Airport airport)
+    {
+        var airportName = airport.AirportName?.Trim();
+        if (string.IsNullOrWhiteSpace(airportName))
+            ModelState.AddModelError(nameof(airport.AirportName), "Airport name is required.");
+        if (!db.Countries.Any(c => c.CountryId == airport.CountryId))
+            ModelState.AddModelError(nameof(airport.CountryId), "Please select a valid country.");
+
+        if (!ModelState.IsValid)
+        {
+            PopulateAirportCountries();
+            return View("~/Views/Admin/AddAirport.cshtml", airport);
+        }
+
+        db.Airports.Add(new Airport { AirportName = airportName!, CountryId = airport.CountryId });
+        db.SaveChanges();
+        TempData["Info"] = "New airport added successfully.";
+        return RedirectToAction(nameof(AirportsList));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public IActionResult BulkFlights(CreateFlightVM vm)
+    {
+        var rows = (vm.BatchRows ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(row => !string.IsNullOrWhiteSpace(row)).ToList();
+        var errors = new List<string>();
+        var operations = new List<BatchFlightOperation>();
+        if (rows.Count == 0) errors.Add("Enter at least one batch row.");
+
+        var airportIds = db.Airports.Select(a => a.AirportId).ToHashSet();
+        var companyIds = db.FlightCompanies.Select(c => c.FlightCompanyId).ToHashSet();
+        var flights = db.Flights.ToDictionary(f => f.FlightId);
+        for (var index = 0; index < rows.Count; index++)
+        {
+            var rowNumber = index + 1;
+            var columns = rows[index].Split(',', StringSplitOptions.TrimEntries);
+            if (index == 0 && columns[0].Equals("Action", StringComparison.OrdinalIgnoreCase)) continue;
+            if (columns.Length != 8) { errors.Add($"Row {rowNumber}: expected 8 comma-separated columns."); continue; }
+            var action = columns[0].ToUpperInvariant();
+            if (action is not ("INSERT" or "UPDATE" or "DELETE")) { errors.Add($"Row {rowNumber}: action must be INSERT, UPDATE, or DELETE."); continue; }
+            var hasFlightId = int.TryParse(columns[1], out var flightId) && flightId > 0;
+            if (action == "DELETE")
+            {
+                if (!hasFlightId) errors.Add($"Row {rowNumber}: a valid FlightId is required for DELETE.");
+                else if (!flights.ContainsKey(flightId)) errors.Add($"Row {rowNumber}: flight ID {flightId} does not exist.");
+                else operations.Add(new BatchFlightOperation(action, flightId, null));
+                continue;
+            }
+            if (action == "UPDATE" && (!hasFlightId || !flights.ContainsKey(flightId))) { errors.Add($"Row {rowNumber}: a valid existing FlightId is required for UPDATE."); continue; }
+            if (!int.TryParse(columns[2], out var companyId) || !companyIds.Contains(companyId) ||
+                !int.TryParse(columns[3], out var departureAirportId) || !airportIds.Contains(departureAirportId) ||
+                !int.TryParse(columns[4], out var arrivalAirportId) || !airportIds.Contains(arrivalAirportId) ||
+                !DateTime.TryParse(columns[5], CultureInfo.InvariantCulture, DateTimeStyles.None, out var departureTime) ||
+                !DateTime.TryParse(columns[6], CultureInfo.InvariantCulture, DateTimeStyles.None, out var arrivalTime) ||
+                !decimal.TryParse(columns[7], CultureInfo.InvariantCulture, out var basePrice) ||
+                basePrice <= 0 || departureAirportId == arrivalAirportId || arrivalTime <= departureTime)
+            { errors.Add($"Row {rowNumber}: check the flight details, IDs, times, and price."); continue; }
+            operations.Add(new BatchFlightOperation(action, flightId, new Flight { FlightNumber = $"PENDING-{Guid.NewGuid():N}", FlightCompanyId = companyId, DepartureAirportId = departureAirportId, ArrivalAirportId = arrivalAirportId, DepartureTime = departureTime, ArrivalTime = arrivalTime, BasePrice = basePrice }));
+        }
+
+        if (errors.Count > 0)
+        {
+            ViewBag.BulkErrors = errors;
+            PopulateFlightLists();
+            return View("~/Views/Home/CreateFlight.cshtml", vm);
+        }
+
+        using var transaction = db.Database.BeginTransaction();
+        foreach (var operation in operations)
+        {
+            if (operation.Action == "INSERT") { db.Flights.Add(operation.Flight!); continue; }
+            if (operation.Action == "UPDATE")
+            {
+                var flight = flights[operation.FlightId]; var replacement = operation.Flight!;
+                flight.FlightCompanyId = replacement.FlightCompanyId; flight.DepartureAirportId = replacement.DepartureAirportId;
+                flight.ArrivalAirportId = replacement.ArrivalAirportId; flight.DepartureTime = replacement.DepartureTime;
+                flight.ArrivalTime = replacement.ArrivalTime; flight.BasePrice = replacement.BasePrice;
+                continue;
+            }
+            var bookingIds = db.Bookings.Where(b => b.FlightId == operation.FlightId).Select(b => b.BookingId).ToList();
+            var seatIds = db.Seats.Where(s => s.FlightId == operation.FlightId).Select(s => s.SeatId).ToList();
+            db.BookingPassengers.RemoveRange(db.BookingPassengers.Where(bp => bookingIds.Contains(bp.BookingId) || seatIds.Contains(bp.SeatId)));
+            db.Payments.RemoveRange(db.Payments.Where(p => bookingIds.Contains(p.BookingId)));
+            db.Bookings.RemoveRange(db.Bookings.Where(b => b.FlightId == operation.FlightId));
+            db.Seats.RemoveRange(db.Seats.Where(s => s.FlightId == operation.FlightId));
+            db.Flights.Remove(flights[operation.FlightId]);
+        }
+        db.SaveChanges();
+        foreach (var operation in operations.Where(o => o.Action == "INSERT"))
+        { var flight = operation.Flight!; flight.FlightNumber = $"DJ{flight.FlightId:D3}"; EnsureFlightSeats(flight.FlightId); }
+        db.SaveChanges();
+        transaction.Commit();
+        TempData["Info"] = $"Applied {operations.Count} batch flight operation(s).";
+        return RedirectToAction(nameof(CreateFlight));
+    }
+
     private AdminFlightDetailVM CreateAdminFlightDetailVM(Flight flight)
     {
         var vm = new AdminFlightDetailVM
@@ -577,6 +749,8 @@ public class AdminController(DB db, Helper hp) : Controller
             ModelState.AddModelError(nameof(vm.DepartureDateTime), "Travel date and time cannot be earlier than today.");
         if (vm.DepartureDateTime.HasValue && vm.ArrivalDateTime.HasValue && vm.ArrivalDateTime <= vm.DepartureDateTime)
             ModelState.AddModelError(nameof(vm.ArrivalDateTime), "Arrival date and time must be after the travel date and time.");
+        if (vm.DepartureCountryId > 0 && vm.DepartureCountryId == vm.DestinationCountryId)
+            ModelState.AddModelError(nameof(vm.DestinationCountryId), "Departure country and Destination country cannot be the same.");
         if (!db.Airports.Any(a => a.AirportId == vm.DepartureAirportId && a.CountryId == vm.DepartureCountryId))
             ModelState.AddModelError(nameof(vm.DepartureAirportId), "Select an airport in the departure country.");
         if (!db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId && a.CountryId == vm.DestinationCountryId))
@@ -584,4 +758,37 @@ public class AdminController(DB db, Helper hp) : Controller
         if (vm.DepartureAirportId > 0 && vm.DepartureAirportId == vm.ArrivalAirportId)
             ModelState.AddModelError(nameof(vm.ArrivalAirportId), "Destination airport must be different from the departure airport.");
     }
+
+    private void ValidateCreateFlight(CreateFlightVM vm)
+    {
+        if (vm.DepartureTime.Date < DateTime.Today) ModelState.AddModelError(nameof(vm.DepartureTime), "Departure time cannot be before today.");
+        if (vm.ArrivalTime.Date < DateTime.Today) ModelState.AddModelError(nameof(vm.ArrivalTime), "Arrival time cannot be before today.");
+        if (vm.DepartureAirportId == vm.ArrivalAirportId) ModelState.AddModelError(nameof(vm.ArrivalAirportId), "Destination airport must be different from the departure airport.");
+        if (vm.ArrivalTime <= vm.DepartureTime) ModelState.AddModelError(nameof(vm.ArrivalTime), "Arrival time must be after departure time.");
+        if (vm.DepartureAirportId > 0 && !db.Airports.Any(a => a.AirportId == vm.DepartureAirportId)) ModelState.AddModelError(nameof(vm.DepartureAirportId), "The selected departure airport does not exist.");
+        if (vm.ArrivalAirportId > 0 && !db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId)) ModelState.AddModelError(nameof(vm.ArrivalAirportId), "The selected destination airport does not exist.");
+        if (vm.DepartureAirportId > 0 && vm.ArrivalAirportId > 0 && vm.DepartureAirportId != vm.ArrivalAirportId &&
+            db.Airports.Where(a => a.AirportId == vm.DepartureAirportId || a.AirportId == vm.ArrivalAirportId).Select(a => a.CountryId).Distinct().Count() == 1)
+            ModelState.AddModelError(nameof(vm.ArrivalAirportId), "Departure airport and Destination airport cannot be in the same country.");
+        if (vm.FlightCompanyId > 0 && !db.FlightCompanies.Any(c => c.FlightCompanyId == vm.FlightCompanyId)) ModelState.AddModelError(nameof(vm.FlightCompanyId), "The selected flight company does not exist.");
+    }
+
+    private void PopulateFlightLists()
+    {
+        ViewBag.Airports = db.Airports.OrderBy(a => a.AirportName).Select(a => new SelectListItem(a.AirportName, a.AirportId.ToString())).ToList();
+        ViewBag.FlightCompanies = db.FlightCompanies.OrderBy(c => c.CompanyName).Select(c => new SelectListItem(c.CompanyName, c.FlightCompanyId.ToString())).ToList();
+    }
+
+    private void PopulateAirportCountries() => ViewBag.Countries = db.Countries
+        .OrderBy(c => c.CountryName).Select(c => new SelectListItem(c.CountryName, c.CountryId.ToString())).ToList();
+
+    private void EnsureFlightSeats(int flightId)
+    {
+        if (db.Seats.Any(s => s.FlightId == flightId)) return;
+        var seatNumbers = new[] { "A1", "A2", "B1", "B2", "C1", "C2", "D1", "D2", "E1", "E2", "F1", "F2" };
+        db.Seats.AddRange(seatNumbers.Select(number => new Seat { FlightId = flightId, SeatNumber = number, SeatAvailability = true }));
+        db.SaveChanges();
+    }
+
+    private sealed record BatchFlightOperation(string Action, int FlightId, Flight? Flight);
 }

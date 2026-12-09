@@ -1,23 +1,18 @@
 @model MealSelectionVM
-<div class="dj-page">
-    <div class="dj-card" style="max-width: 780px; margin: 0 auto;">
-        <div style="border-bottom: 2px solid #2b3a4a; padding-bottom: 12px; margin-bottom: 20px;">
-            <h2 style="margin: 0; color: #2b3a4a;">🍽️ Select In-Flight Meal</h2>
-            <div style="font-size: 15px; color: #555; margin-top: 6px;">
-                <strong>@Model.Flight.FlightCompany.CompanyName @Model.Flight.FlightNumber</strong> &middot; 
-                @Model.Flight.DepartureAirport.AirportName &rarr; @Model.Flight.ArrivalAirport.AirportName
-            </div>
-            <div style="margin-top: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <span style="background: #e3f2fd; color: #0d47a1; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
-                    Seats: @string.Join(", ", Model.SelectedSeats.Select(s => s.SeatNumber))
-                </span>
-                <span style="background: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 13px;">
-                    Passengers: @Model.Pax
-                </span>
-            </div>
+<div class="dj-page meal-selection-page">
+    <div class="dj-hero booking-progress-hero">
+        <div>
+            <span class="dj-kicker">🍽️ Meal selection</span>
+            <h2 class="dj-title">Select In-Flight Meal</h2>
+            <p class="meal-flight-number">@Model.Flight.FlightCompany.CompanyName @Model.Flight.FlightNumber</p>
+            <p class="dj-subtitle meal-route"><strong>@Model.Flight.DepartureAirport.AirportName → @Model.Flight.ArrivalAirport.AirportName</strong></p>
+            <div class="meal-summary"><span>Seats: @string.Join(", ", Model.SelectedSeats.Select(s => s.SeatNumber))</span><span>Passengers: @Model.Pax</span></div>
         </div>
+        <div class="booking-stepper" aria-label="Booking progress"><span><b>1</b> Passenger details</span><i></i><span class="is-current"><b>2</b> Seats &amp; meals</span><i></i><span><b>3</b> Payment</span></div>
+    </div>
 
-        <p style="color: #666; font-size: 14px; margin-bottom: 15px;">Choose a meal separately for each passenger.</p>
+    <div class="dj-card meal-selection-card">
+        <p class="meal-selection-help">Choose a meal separately for each passenger.</p>
 
         <form asp-action="CheckoutPassengerDetails" method="post">
             @Html.AntiForgeryToken()
@@ -27,20 +22,20 @@
 
             @for (var i = 0; i < Model.Passengers.Count; i++)
             {
-                <div style="margin-bottom:18px;padding:14px;border:1px solid #ddd;border-radius:8px;">
-                    <strong>Passenger @(i + 1): @Model.Passengers[i].Name</strong> <span style="color:#666;">(Seat @Model.SelectedSeats.First(s => s.SeatId == Model.Passengers[i].SeatId).SeatNumber)</span>
-                    <select name="selectedMealIds" class="form-select" style="margin-top:10px;">
+                <section class="meal-passenger-card">
+                    <div><strong>Passenger @(i + 1): @Model.Passengers[i].Name</strong> <span>(Seat @Model.SelectedSeats.First(s => s.SeatId == Model.Passengers[i].SeatId).SeatNumber)</span></div>
+                    <select name="selectedMealIds" class="form-select">
                         <option value="">No In-Flight Meal (RM 0.00)</option>
                         @foreach (var meal in Model.Meals) { <option value="@meal.MealId">@meal.MealName (+RM @meal.Price.ToString("N2"))</option> }
                     </select>
-                </div>
+                </section>
             }
 
-            <div style="display: flex; gap: 12px; align-items: center; border-top: 1px solid #eee; padding-top: 20px;">
-                <button type="submit" class="btn btn-primary" style="background: #28a745; color: #fff; border: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer;">
-                    Confirm Booking &amp; Proceed to Checkout &rarr;
+            <div class="meal-selection-actions">
+                <button type="submit">
+                    Confirm Booking &amp; Proceed to Checkout
                 </button>
-                <a href="/Home/SelectSeat?flightId=@Model.Flight.FlightId&pax=@Model.Pax" class="btn btn-secondary" style="background: #6c757d; color: #fff; padding: 12px 18px; border-radius: 6px; text-decoration: none; font-size: 14px;">
+                <a href="/Home/SelectSeat?flightId=@Model.Flight.FlightId&pax=@Model.Pax" class="meal-back-button">
                     &larr; Back to Seats
                 </a>
             </div>
@@ -49,8 +44,19 @@
 </div>
 
 <style>
-    .meal-card:hover {
-        border-color: #007bff !important;
-        background: #f8fbff;
-    }
+    .meal-summary { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .meal-flight-number { margin: 0 0 5px; color: #475569; font-size: 15px; font-weight: 700; }
+    .meal-route strong { color: #1e293b; font-size: 15px; }
+    .meal-summary span { padding: 5px 11px; border-radius: 20px; background: #eff6ff; color: #3a8ef6; font-size: 12px; font-weight: 700; }
+    .meal-selection-card { margin: 0; }
+    .meal-selection-help { margin: 0 0 18px; color: #64748b; }
+    .meal-passenger-card { margin-bottom: 16px; padding: 18px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+    .meal-passenger-card strong { color: #1e293b; }
+    .meal-passenger-card span { color: #64748b; }
+    .meal-passenger-card select { width: 100%; margin-top: 12px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #334155; box-sizing: border-box; }
+    .meal-selection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #eef2f7; }
+    .meal-selection-actions button { border: 0; border-radius: 8px; padding: 10px 16px; background: #3a8ef6; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    .meal-selection-actions button:hover { background: #2478dc; }
+    .meal-back-button { display: inline-block; padding: 10px 16px; border: 1px solid #cbd5e1; border-radius: 8px; color: #475569; font-size: 14px; font-weight: 700; text-decoration: none; }
+    .meal-back-button:hover { background: #f8fafc; color: #1e293b; }
 </style>
