@@ -5,7 +5,7 @@
     ViewBag.Title = "Admin | Manage Flights";
 }
 
-<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">✈️ Flight operations</span><div class="flight-title-row"><h2 class="dj-title">All Flights</h2><div class="flight-title-actions"><a class="create-flight-button" asp-controller="Home" asp-action="CreateFlight">Create New Flights</a><span class="flight-total">Total Flights Available: @Model.TotalAvailableFlights</span></div></div></div>
+<div class="dj-page"><div class="dj-hero"><span class="dj-kicker">✈️ Flight operations</span><div class="flight-title-row"><h2 class="dj-title">All Flights</h2><div class="flight-title-actions"><a class="create-flight-button" asp-controller="Admin" asp-action="CreateFlight">Create New Flights</a><span class="flight-total">Total Flights Available: @Model.TotalAvailableFlights</span></div></div></div>
 
 <form id="flight-filter" class="dj-card flight-filter" asp-action="AdminFlightTable" method="get">
     <label for="searchBy">Filter by</label>

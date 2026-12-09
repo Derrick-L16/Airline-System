@@ -54,8 +54,8 @@
             <button type="submit" class="btn btn-primary">Search Flights</button>
         @if (User.IsInRole("Admin"))
         {
-            <a class="btn" asp-action="CreateFlight">Create Flight</a>
-            <a class="btn" asp-action="AddAirport">Add Airport</a>
+            <a class="btn" asp-controller="Admin" asp-action="CreateFlight">Create Flight</a>
+            <a class="btn" asp-controller="Admin" asp-action="AddAirport">Add Airport</a>
             <a class="btn" asp-controller="Admin" asp-action="AdminFlightTable">Admin Flight Table</a>
         }
         </div>

@@ -34,11 +34,11 @@
         <span asp-validation-for="ArrivalAirportId"></span>
 
         <label asp-for="DepartureTime"></label>
-        <input asp-for="DepartureTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")">
+        <input asp-for="DepartureTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")" data-picker-only>
         <span asp-validation-for="DepartureTime"></span>
 
         <label asp-for="ArrivalTime"></label>
-        <input asp-for="ArrivalTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")">
+        <input asp-for="ArrivalTime" type="datetime-local" min="@DateTime.Today.ToString("yyyy-MM-ddTHH:mm")" data-picker-only>
         <span asp-validation-for="ArrivalTime"></span>
 
         <div class="form-title">Fare</div>
@@ -97,4 +97,17 @@
         .bulk-errors { color: #b42318; margin: 0 0 16px; padding-left: 1.25rem; font-size: 13px; }
         @@media (max-width: 800px) { .flight-tools { grid-template-columns: 1fr; } }
     </style>
+}
+
+@section foot {
+    <script>
+        document.querySelectorAll('[data-picker-only]').forEach(input => {
+            input.addEventListener('beforeinput', event => event.preventDefault());
+            input.addEventListener('paste', event => event.preventDefault());
+            input.addEventListener('drop', event => event.preventDefault());
+            input.addEventListener('keydown', event => {
+                if (event.key !== 'Tab') event.preventDefault();
+            });
+        });
+    </script>
 }

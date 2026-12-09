@@ -27,11 +27,11 @@
         <nav>
             @if (User.IsInRole("Admin"))
             {
-                <a href="/Admin/AdminFlightTable" class="nav-tab @(currentPath == "/admin/adminflighttable" ? "active" : "")" aria-current="@(currentPath == "/admin/adminflighttable" ? "page" : null)">Main</a>
+                <a href="/Admin/AdminFlightTable" class="nav-tab @(currentPath == "/admin/adminflighttable" ? "active" : "")" aria-current="@(currentPath == "/admin/adminflighttable" ? "page" : null)">Flights</a>
                 <a href="/Admin/Bookings" class="nav-tab @(currentPath == "/admin/bookings" || currentPath == "/admin/summary" || currentPath == "/admin/bookingdetails" ? "active" : "")" aria-current="@(currentPath == "/admin/bookings" ? "page" : null)">Bookings</a>
-                <a href="/Home/AirportsList" class="nav-tab @(currentPath == "/home/airportslist" || currentPath == "/home/addairport" ? "active" : "")" aria-current="@(currentPath == "/home/airportslist" ? "page" : null)">Airports</a>
+                <a href="/Admin/AirportsList" class="nav-tab @(currentPath == "/admin/airportslist" || currentPath == "/admin/addairport" ? "active" : "")" aria-current="@(currentPath == "/admin/airportslist" ? "page" : null)">Airports</a>
                 <a href="/Admin/AirlinesList" class="nav-tab @(currentPath == "/admin/airlineslist" ? "active" : "")" aria-current="@(currentPath == "/admin/airlineslist" ? "page" : null)">Airlines</a>
-                <a href="/Admin/UserManagement" class="nav-tab @(currentPath == "/admin/usermanagement" ? "active" : "")" aria-current="@(currentPath == "/admin/usermanagement" ? "page" : null)">User Management</a>
+                <a href="/Admin/UserManagement" class="nav-tab @(currentPath == "/admin/usermanagement" ? "active" : "")" aria-current="@(currentPath == "/admin/usermanagement" ? "page" : null)">Users</a>
                 <a href="/Admin/Queries" class="nav-tab @(currentPath == "/admin/queries" ? "active" : "")" aria-current="@(currentPath == "/admin/queries" ? "page" : null)">Reply Queries</a>
             }
             else
