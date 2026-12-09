@@ -52,7 +52,7 @@ public class RegisterVM
     [StringLength(100)]
     public string Name { get; set; }
 
-    public IFormFile Photo { get; set; }
+    public IFormFile? Photo { get; set; }
 
     [Required]
     [RegularExpression(@"^01\d-\d{7,8}$", ErrorMessage = "Format: 01x-xxxxxxx")]
@@ -120,6 +120,8 @@ public class UpdateProfileVM
     public string? PhotoURL { get; set; }
 
     public IFormFile? Photo { get; set; }
+
+    public bool RemovePhoto { get; set; }
 
     [DisplayName("Phone Number")]
     [RegularExpression(@"^01\d-\d{7,8}$", ErrorMessage = "Format: 01x-xxxxxxx")]
@@ -453,7 +455,7 @@ public class AdminChatThreadVM
     public int MemberId { get; set; }
     public string MemberName { get; set; }
     public string MemberEmail { get; set; }
-    public string PhotoURL { get; set; }
+    public string? PhotoURL { get; set; }
     public string LastMessage { get; set; }
     public DateTime LastSentAt { get; set; }
     public bool LastFromAdmin { get; set; }

@@ -260,7 +260,7 @@ public class AccountController(DB db,
             ModelState.AddModelError("Email", "Duplicated Email.");
         }
 
-        if (ModelState.IsValid("Photo"))
+        if (vm.Photo != null && ModelState.IsValid("Photo"))
         {
             var err = hp.ValidatePhoto(vm.Photo);
             if (err != "") ModelState.AddModelError("Photo", err);
@@ -274,7 +274,7 @@ public class AccountController(DB db,
                 Email = vm.Email,
                 Hash = hp.HashPassword(vm.Password),
                 Name = vm.Name,
-                PhotoURL = hp.SavePhoto(vm.Photo, "photos"),
+                PhotoURL = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : null,
                 PhoneNumber = vm.PhoneNumber,
                 IC = vm.IC,
                 PassportNo = vm.PassportNo,
@@ -396,7 +396,7 @@ public class AccountController(DB db,
 
         if (u is Member m)
         {
-            vm.PhotoURL = m.PhotoURL;
+            vm.PhotoURL = vm.RemovePhoto ? null : m.PhotoURL;
             vm.PhoneNumber = m.PhoneNumber;
             vm.IC = m.IC;
             vm.PassportNo = m.PassportNo;
@@ -438,8 +438,19 @@ public class AccountController(DB db,
 
                 if (vm.Photo != null)
                 {
-                    hp.DeletePhoto(m.PhotoURL, "photos");
+                    if (!string.IsNullOrEmpty(m.PhotoURL))
+                    {
+                        hp.DeletePhoto(m.PhotoURL, "photos");
+                    }
                     m.PhotoURL = hp.SavePhoto(vm.Photo, "photos");
+                }
+                else if (vm.RemovePhoto)
+                {
+                    if (!string.IsNullOrEmpty(m.PhotoURL))
+                    {
+                        hp.DeletePhoto(m.PhotoURL, "photos");
+                    }
+                    m.PhotoURL = null;
                 }
 
                 db.SaveChanges();
@@ -448,7 +459,7 @@ public class AccountController(DB db,
                 return RedirectToAction();
             }
 
-            vm.PhotoURL = m.PhotoURL;
+            vm.PhotoURL = vm.RemovePhoto ? null : m.PhotoURL;
         }
         else
         {
@@ -561,6 +572,9 @@ public class AccountController(DB db,
         if (u != null && (u.Role != "Admin" || isMaster))
         {
             u.Status = null;
+            u.LockoutEnd = null;
+            u.LockoutCount = 0;
+            u.FailedLoginAttempts = 0;
             db.SaveChanges();
             TempData["Info"] = $"User {u.Name} has been unblocked.";
         }

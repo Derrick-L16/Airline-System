@@ -63,11 +63,12 @@ public class Helper(IWebHostEnvironment en,
         return file;
     }
 
-    public void DeletePhoto(string file, string folder)
+    public void DeletePhoto(string? file, string folder)
     {
+        if (string.IsNullOrWhiteSpace(file)) return;
         file = Path.GetFileName(file);
         var path = Path.Combine(en.WebRootPath, folder, file);
-        File.Delete(path);
+        if (File.Exists(path)) File.Delete(path);
     }
 
 

@@ -71,10 +71,11 @@
             }
 
             @* Member photo *@
-            @if (currentUser is Member member && !string.IsNullOrWhiteSpace(member.PhotoURL))
+            @if (currentUser is Member member)
             {
+                var photoSrc = !string.IsNullOrWhiteSpace(member.PhotoURL) ? $"/photos/{member.PhotoURL}" : "/images/user-placeholder.svg";
                 <a href="/Account/UpdateProfile" title="Update Profile" class="header-avatar-link">
-                    <img src="/photos/@member.PhotoURL" alt="Profile photo" class="header-avatar-img">
+                    <img src="@photoSrc" alt="Profile photo" class="header-avatar-img">
                 </a>
             }
 

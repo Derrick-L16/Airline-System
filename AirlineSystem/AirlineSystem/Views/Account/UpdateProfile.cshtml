@@ -47,15 +47,17 @@
 
                         <div class="account-field account-field-full">
                             <label asp-for="Photo" class="account-label"></label>
+                            <input asp-for="RemovePhoto" type="hidden" id="removePhotoInput">
                             <div class="account-upload-box">
                                 <label class="upload">
                                     <small>Click or Drag Photo...</small>
                                     <input asp-for="Photo" accept="image/jpeg,image/png" hidden>
-                                    <img src="@(!string.IsNullOrEmpty(Model.PhotoURL) ? $"/photos/{Model.PhotoURL}" : "/images/photo.jpg")" alt="Profile preview">
+                                    <img id="profilePhotoPreview" src="@(!string.IsNullOrEmpty(Model.PhotoURL) ? $"/photos/{Model.PhotoURL}" : "/images/user-placeholder.svg")" alt="Profile preview">
                                 </label>
                                 <div>
                                     <p style="margin: 0 0 10px; font-size: 13px; color: #64748b;">Upload a new JPG or PNG photo, or take a new photo using your webcam.</p>
                                     <button type="button" data-camera class="account-btn-outline-blue">📷 Camera</button>
+                                    <button type="button" id="removePhotoBtn" class="account-btn-secondary" style="margin-left: 8px; @(string.IsNullOrEmpty(Model.PhotoURL) ? "display: none;" : "")">🗑️ Remove Photo</button>
                                 </div>
                             </div>
                             <span asp-validation-for="Photo" class="account-error"></span>
@@ -97,3 +99,32 @@
         </div>
     </div>
 </div>
+
+@if (isMember)
+{
+    <script>
+        (function () {
+            const removeBtn = document.getElementById('removePhotoBtn');
+            const removeInput = document.getElementById('removePhotoInput');
+            const photoInput = document.querySelector('.upload input[type="file"]');
+            const previewImg = document.getElementById('profilePhotoPreview');
+
+            if (!removeBtn || !removeInput || !photoInput || !previewImg) return;
+
+            removeBtn.addEventListener('click', function () {
+                removeInput.value = 'true';
+                photoInput.value = '';
+                previewImg.src = '/images/user-placeholder.svg';
+                previewImg.dataset.src = '/images/user-placeholder.svg';
+                removeBtn.style.display = 'none';
+            });
+
+            photoInput.addEventListener('change', function () {
+                if (photoInput.files && photoInput.files.length > 0) {
+                    removeInput.value = 'false';
+                    removeBtn.style.display = '';
+                }
+            });
+        })();
+    </script>
+}

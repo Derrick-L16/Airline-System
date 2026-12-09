@@ -579,6 +579,12 @@ label > * {
     border: 1px solid #fecaca;
 }
 
+.account-badge-warning {
+    background: #fffbeb;
+    color: #d97706;
+    border: 1px solid #fde68a;
+}
+
 .account-card-title {
     margin: 8px 0 4px;
     font-size: 22px;

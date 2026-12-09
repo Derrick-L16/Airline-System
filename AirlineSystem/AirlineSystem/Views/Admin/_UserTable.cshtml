@@ -51,6 +51,8 @@ else
             <tbody>
                 @foreach (var u in Model)
                 {
+                    var isBlocked = u.Status == "Blocked";
+                    var isLocked = u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.Now;
                     <tr onclick="location.href='/Account/Detail?id=@u.Id'">
                         <td>@u.Email</td>
                         <td>@u.Name</td>
@@ -58,9 +60,14 @@ else
                             <span class="account-badge @(u.Role == "Member" ? "account-badge-pink" : "")">@u.Role</span>
                         </td>
                         <td>
-                            @if (u.Status == "Blocked")
+                            @if (isBlocked)
                             {
                                 <span class="account-badge account-badge-danger">Blocked</span>
+                            }
+                            else if (isLocked)
+                            {
+                                var minsLeft = (int)Math.Ceiling((u.LockoutEnd!.Value - DateTime.Now).TotalMinutes);
+                                <span class="account-badge account-badge-warning" title="Locked until @u.LockoutEnd.Value.ToString("g")">Locked (@minsLeft m)</span>
                             }
                             else
                             {
@@ -71,7 +78,7 @@ else
                             <div class="user-actions">
                                 @if (u.Role == "Member")
                                 {
-                                    if (u.Status == "Blocked")
+                                    if (isBlocked || isLocked)
                                     {
                                         <button type="button" class="btn-sm btn-success" data-post="/Account/Unblock?email=@u.Email">Unblock</button>
                                     }
@@ -90,7 +97,7 @@ else
                                     }
                                     else
                                     {
-                                        if (u.Status == "Blocked")
+                                        if (isBlocked || isLocked)
                                         {
                                             <button type="button" class="btn-sm btn-success" data-post="/Account/Unblock?email=@u.Email">Unblock</button>
                                         }
