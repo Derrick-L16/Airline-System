@@ -30,7 +30,16 @@
                     <ul>
                         @foreach (var airport in country)
                         {
-                            <li>🛫 <span>@airport.AirportName</span></li>
+                            <li>
+                                <span class="airport-name">🛫 @airport.AirportName</span>
+                                <form method="post" asp-action="DeleteAirport" onsubmit="return confirm('Delete @airport.AirportName? This cannot be undone.');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="airportId" value="@airport.AirportId" />
+                                    <button type="submit" class="airport-delete-button" aria-label="Delete @airport.AirportName" title="Delete airport">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2Zm-3 6h12l-1 12H7L6 9Zm4 3v6h2v-6h-2Zm4 0v6h2v-6h-2Z" /></svg>
+                                    </button>
+                                </form>
+                            </li>
                         }
                     </ul>
                 </section>
@@ -49,8 +58,13 @@
         .airport-country-card { margin: 0; padding: 20px; }
         .airport-country-card h3 { margin: 0 0 14px; color: #1e293b; font-size: 17px; }
         .airport-country-card ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
-        .airport-country-card li { display: flex; align-items: center; gap: 9px; padding-top: 9px; border-top: 1px solid #eef2f7; color: #475569; font-size: 14px; }
+        .airport-country-card li { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding-top: 9px; border-top: 1px solid #eef2f7; color: #475569; font-size: 14px; }
         .airport-country-card li:first-child { padding-top: 0; border-top: 0; }
+        .airport-name { min-width: 0; }
+        .airport-country-card li form { margin: 0; }
+        .dj-page .airport-delete-button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; min-height: 26px; padding: 0; border: 0; border-radius: 5px; background: #dc2626; color: #fff; cursor: pointer; }
+        .airport-delete-button svg { width: 13px; height: 13px; fill: currentColor; }
+        .dj-page .airport-delete-button:hover { background: #b91c1c; }
         .airport-country-card li::first-letter { color: #3a8ef6; }
         .airports-empty { color: #64748b; }
         @@media (max-width: 560px) { .airports-title-row { align-items: flex-start; flex-direction: column; gap: 8px; } }

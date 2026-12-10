@@ -127,6 +127,9 @@ public class UpdateProfileVM
     [RegularExpression(@"^01\d-\d{7,8}$", ErrorMessage = "Format: 01x-xxxxxxx")]
     public string? PhoneNumber { get; set; }
 
+    [DisplayName("SMS OTP")]
+    public string? OtpCode { get; set; }
+
     // IC format: 020512-10-1234
     [RegularExpression(@"^\d{6}-\d{2}-\d{4}$", ErrorMessage = "Format: xxxxxx-xx-xxxx")]
     public string? IC { get; set; }
@@ -275,8 +278,9 @@ public class AdminFlightDetailVM
     [DisplayName("Flight Number")]
     public string FlightNumber { get; set; } = "";
 
+    [Range(1, int.MaxValue, ErrorMessage = "Select a flight company.")]
     [DisplayName("Flight Company")]
-    public string FlightCompanyName { get; set; } = "";
+    public int FlightCompanyId { get; set; }
 
     [Range(1, int.MaxValue, ErrorMessage = "Select a departure country.")]
     [DisplayName("Departure Country")]
@@ -310,6 +314,7 @@ public class AdminFlightDetailVM
 
     public List<CountryOptionVM> Countries { get; set; } = [];
     public List<AirportOptionVM> Airports { get; set; } = [];
+    public List<FlightCompany> FlightCompanies { get; set; } = [];
 }
 
 public class FlightSearchVM

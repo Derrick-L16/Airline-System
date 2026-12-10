@@ -41,8 +41,18 @@
                     {
                         <div class="account-field account-field-full">
                             <label asp-for="PhoneNumber" class="account-label"></label>
-                            <input asp-for="PhoneNumber" class="account-input">
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input asp-for="PhoneNumber" class="account-input" data-original="@(ViewBag.OriginalPhone ?? Model.PhoneNumber)">
+                                <button type="button" id="sendPhoneOtpBtn" data-otp="/Account/SendUpdatePhoneOtp" class="account-btn-outline-blue" style="display: none; white-space: nowrap;">Send OTP</button>
+                            </div>
+                            <span id="otpStatus" style="font-size: 13px; display: block; margin-top: 4px;"></span>
                             <span asp-validation-for="PhoneNumber" class="account-error"></span>
+                        </div>
+
+                        <div class="account-field account-field-full" id="otpFieldGroup" style="display: none;">
+                            <label asp-for="OtpCode" class="account-label"></label>
+                            <input asp-for="OtpCode" class="account-input" placeholder="6-digit OTP" maxlength="6">
+                            <span asp-validation-for="OtpCode" class="account-error"></span>
                         </div>
 
                         <div class="account-field account-field-full">
@@ -125,6 +135,25 @@
                     removeBtn.style.display = '';
                 }
             });
+        })();
+
+        (function () {
+            const phoneInput = document.getElementById('PhoneNumber');
+            const sendOtpBtn = document.getElementById('sendPhoneOtpBtn');
+            const otpGroup = document.getElementById('otpFieldGroup');
+            const otpStatus = document.getElementById('otpStatus');
+
+            if (!phoneInput || !sendOtpBtn || !otpGroup) return;
+
+            const toggleOtp = () => {
+                const changed = phoneInput.value.trim() !== (phoneInput.dataset.original || '');
+                sendOtpBtn.style.display = changed ? '' : 'none';
+                otpGroup.style.display = changed ? '' : 'none';
+                if (!changed && otpStatus) otpStatus.textContent = '';
+            };
+
+            phoneInput.addEventListener('input', toggleOtp);
+            toggleOtp();
         })();
     </script>
 }

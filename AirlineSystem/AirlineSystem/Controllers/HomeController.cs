@@ -877,6 +877,8 @@ public class HomeController(DB db,
             ModelState.AddModelError(nameof(vm.DepartureAirportId), "Select an airport in the departure country.");
         if (vm.DestinationAirportId > 0 && !db.Airports.Any(a => a.AirportId == vm.DestinationAirportId && a.CountryId == vm.DestinationCountryId))
             ModelState.AddModelError(nameof(vm.DestinationAirportId), "Select an airport in the destination country.");
+        if (vm.DepartureCountryId > 0 && vm.DepartureCountryId == vm.DestinationCountryId)
+            ModelState.AddModelError(nameof(vm.DestinationCountryId), "Departure country and Destination Country cannot be the same.");
         if (vm.DepartureAirportId > 0 && vm.DepartureAirportId == vm.DestinationAirportId)
             ModelState.AddModelError(nameof(vm.DestinationAirportId), "Destination airport must be different from the departure airport.");
     }

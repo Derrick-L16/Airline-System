@@ -488,7 +488,7 @@ public class Helper(IWebHostEnvironment en,
         return document.GeneratePdf();
     }
 
-    public async Task<(bool Ok, string? Error)> SendBookingReceiptEmailAsync(Booking booking, string recipientEmail, byte[]? pdfBytes = null)
+    private async Task<(bool Ok, string? Error)> SendSmtpAsync(MailMessage mail)
     {
         string user = config["Smtp:User"] ?? "";
         string pass = config["Smtp:Pass"] ?? "";
@@ -503,26 +503,87 @@ public class Helper(IWebHostEnvironment en,
 
         try
         {
-            using var mail = new MailMessage();
             mail.From = new MailAddress(user, name);
-            mail.To.Add(recipientEmail.Trim());
-            mail.Subject = $"DreaméJet Booking Receipt - #{booking.BookingReference}";
-            mail.IsBodyHtml = true;
 
-            var passengerRows = new StringBuilder();
-            foreach (var bp in booking.BookingPassengers)
+            using var smtp = new SmtpClient
             {
-                var pName = WebUtility.HtmlEncode(bp.Passenger.Name);
-                var seat = WebUtility.HtmlEncode(bp.Seat.SeatNumber);
-                var meal = WebUtility.HtmlEncode(bp.Meal?.MealName ?? "No meal");
-                passengerRows.Append($@"
+                Host = host,
+                Port = port,
+                EnableSsl = true,
+                Credentials = new NetworkCredential(user, pass)
+            };
+
+            await smtp.SendMailAsync(mail);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Failed to send email: {ex.Message}");
+        }
+    }
+
+    public async Task<(bool Ok, string? Error)> SendWelcomeEmailAsync(string recipientEmail, string memberName, string? loginUrl = null)
+    {
+        if (string.IsNullOrWhiteSpace(recipientEmail))
+        {
+            return (false, "Recipient email is required.");
+        }
+
+        using var mail = new MailMessage();
+        mail.To.Add(recipientEmail.Trim());
+        mail.Subject = "Welcome to DreaméJet!";
+        mail.IsBodyHtml = true;
+
+        var safeName = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(memberName) ? "Valued Member" : memberName.Trim());
+        var safeEmail = WebUtility.HtmlEncode(recipientEmail.Trim());
+        var loginButtonHtml = !string.IsNullOrWhiteSpace(loginUrl)
+            ? $@"<div style='margin: 20px 0; text-align: center;'>
+                    <a href='{WebUtility.HtmlEncode(loginUrl)}' style='display: inline-block; background: #3a8ef6; color: #ffffff; text-decoration: none; padding: 10px 22px; border-radius: 6px; font-weight: bold; font-size: 14px;'>Log In to DreaméJet</a>
+                </div>"
+            : "";
+
+        mail.Body = $@"
+            <div style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; color: #1e293b;'>
+                <div style='background: #3a8ef6; color: #ffffff; padding: 20px 24px;'>
+                    <h2 style='margin: 0; font-size: 20px;'>Welcome to DreaméJet!</h2>
+                    <p style='margin: 6px 0 0; font-size: 13px; opacity: 0.92;'>Your member account is ready</p>
+                </div>
+                <div style='padding: 20px 24px; line-height: 1.6;'>
+                    <p style='margin-top: 0;'>Hi {safeName},</p>
+                    <p>Thank you for registering with <strong>DreaméJet</strong>. Your account (<strong>{safeEmail}</strong>) has been created successfully.</p>
+                    <p>You can now sign in to search flights, manage your bookings, and enjoy member rewards.</p>
+                    {loginButtonHtml}
+                    <p style='margin-bottom: 0; font-size: 13px; color: #64748b;'>If you did not create this account, please ignore this email or contact our support team.</p>
+                </div>
+                <div style='background: #f8fafc; padding: 12px 24px; font-size: 12px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0;'>
+                    DreaméJet Airlines · Thank you for flying with us
+                </div>
+            </div>";
+
+        return await SendSmtpAsync(mail);
+    }
+
+    public async Task<(bool Ok, string? Error)> SendBookingReceiptEmailAsync(Booking booking, string recipientEmail, byte[]? pdfBytes = null)
+    {
+        using var mail = new MailMessage();
+        mail.To.Add(recipientEmail.Trim());
+        mail.Subject = $"DreaméJet Booking Receipt - #{booking.BookingReference}";
+        mail.IsBodyHtml = true;
+
+        var passengerRows = new StringBuilder();
+        foreach (var bp in booking.BookingPassengers)
+        {
+            var pName = WebUtility.HtmlEncode(bp.Passenger.Name);
+            var seat = WebUtility.HtmlEncode(bp.Seat.SeatNumber);
+            var meal = WebUtility.HtmlEncode(bp.Meal?.MealName ?? "No meal");
+            passengerRows.Append($@"
                     <tr>
                         <td style='padding: 8px 10px; border-bottom: 1px solid #f1f5f9;'><strong>{pName}</strong></td>
                         <td style='padding: 8px 10px; border-bottom: 1px solid #f1f5f9; color: #3a8ef6; font-weight: bold;'>{seat}</td>
                         <td style='padding: 8px 10px; border-bottom: 1px solid #f1f5f9;'>{meal}</td>
                         <td style='padding: 8px 10px; border-bottom: 1px solid #f1f5f9; text-align: right;'>RM {bp.PassengerFare:N2}</td>
                     </tr>");
-            }
+        }
 
             var depAirport = WebUtility.HtmlEncode(booking.Flight.DepartureAirport.AirportName);
             var arrAirport = WebUtility.HtmlEncode(booking.Flight.ArrivalAirport.AirportName);
@@ -537,7 +598,14 @@ public class Helper(IWebHostEnvironment en,
                 ? $"<div style='margin-bottom: 5px; color: #16a34a; font-weight: bold;'>Voucher discount: - RM {voucherDiscount:N2}</div>"
                 : "";
 
-            mail.Body = $@"
+        var depAirport = WebUtility.HtmlEncode(booking.Flight.DepartureAirport.AirportName);
+        var arrAirport = WebUtility.HtmlEncode(booking.Flight.ArrivalAirport.AirportName);
+        var airline = WebUtility.HtmlEncode($"{booking.Flight.FlightCompany.CompanyName} {booking.Flight.FlightNumber}");
+        var memberName = WebUtility.HtmlEncode(booking.Member?.Name ?? "Valued Member");
+        var totalPaid = booking.Payment?.Amount ?? 0m;
+
+
+        mail.Body = $@"
                 <div style='font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; color: #1e293b;'>
                     <div style='background: #3a8ef6; color: #ffffff; padding: 20px 24px;'>
                         <h2 style='margin: 0; font-size: 20px;'>DreaméJet Flight Receipt</h2>
@@ -573,26 +641,12 @@ public class Helper(IWebHostEnvironment en,
                     </div>
                 </div>";
 
-            if (pdfBytes != null && pdfBytes.Length > 0)
-            {
-                var pdfStream = new MemoryStream(pdfBytes);
-                mail.Attachments.Add(new Attachment(pdfStream, $"DreamJet-Receipt-{booking.BookingReference}.pdf", "application/pdf"));
-            }
-
-            using var smtp = new SmtpClient
-            {
-                Host = host,
-                Port = port,
-                EnableSsl = true,
-                Credentials = new NetworkCredential(user, pass)
-            };
-
-            await smtp.SendMailAsync(mail);
-            return (true, null);
-        }
-        catch (Exception ex)
+        if (pdfBytes != null && pdfBytes.Length > 0)
         {
-            return (false, $"Failed to send email: {ex.Message}");
+            var pdfStream = new MemoryStream(pdfBytes);
+            mail.Attachments.Add(new Attachment(pdfStream, $"DreamJet-Receipt-{booking.BookingReference}.pdf", "application/pdf"));
         }
+
+        return await SendSmtpAsync(mail);
     }
 }

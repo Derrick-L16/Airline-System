@@ -21,7 +21,14 @@
             {
                 <article class="dj-card airline-card">
                     <div class="airline-logo-wrap">
-                        <img src="@airline.LogoUrl" alt="@airline.CompanyName logo" class="airline-logo" onerror="this.closest('.airline-logo-wrap').classList.add('logo-unavailable'); this.remove();" />
+                        @if (string.IsNullOrWhiteSpace(airline.LogoUrl) || airline.LogoUrl == "/images/favicon.png")
+                        {
+                            <svg class="airline-default-icon" viewBox="0 0 24 24" aria-label="Airline ticket icon" role="img"><path d="M20 5H4a2 2 0 0 0-2 2v3a2 2 0 0 1 0 4v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-4V7a2 2 0 0 0-2-2Zm-1 11H5v-2h14v2Zm0-4H5V8h14v4Zm-6.2-2.6 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9.9-2.5.9 2.5Z" /></svg>
+                        }
+                        else
+                        {
+                            <img src="@airline.LogoUrl" alt="@airline.CompanyName logo" class="airline-logo" onerror="this.closest('.airline-logo-wrap').classList.add('logo-unavailable'); this.remove();" />
+                        }
                     </div>
                     <h3>@airline.CompanyName</h3>
                 </article>
@@ -36,6 +43,7 @@
         .airline-card { display: flex; align-items: center; gap: 18px; min-height: 92px; margin: 0; padding: 18px 20px; }
         .airline-logo-wrap { display: grid; place-items: center; flex: 0 0 64px; width: 64px; height: 64px; padding: 7px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-sizing: border-box; }
         .airline-logo { width: 100%; height: 100%; object-fit: contain; }
+        .airline-default-icon { width: 32px; height: 32px; fill: #3a8ef6; }
         .airline-logo-wrap.logo-unavailable::after { content: "✈"; color: #3a8ef6; font-size: 25px; }
         .airline-card h3 { margin: 0; color: #1e293b; font-size: 17px; }
         .airlines-empty { color: #64748b; }

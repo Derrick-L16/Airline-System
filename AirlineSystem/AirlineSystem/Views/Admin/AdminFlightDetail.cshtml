@@ -24,8 +24,15 @@
             <input asp-for="FlightNumber" readonly />
         </div>
         <div class="admin-flight-field">
-            <label asp-for="FlightCompanyName"></label>
-            <input asp-for="FlightCompanyName" readonly />
+            <label asp-for="FlightCompanyId"></label>
+            <select asp-for="FlightCompanyId">
+                <option value="">Select flight company</option>
+                @foreach (var company in Model.FlightCompanies)
+                {
+                    <option value="@company.FlightCompanyId">@company.CompanyName</option>
+                }
+            </select>
+            <span asp-validation-for="FlightCompanyId"></span>
         </div>
 
         <div class="form-title">Route, schedule and fare</div>
