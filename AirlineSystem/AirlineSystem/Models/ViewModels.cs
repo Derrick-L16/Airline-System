@@ -127,6 +127,9 @@ public class UpdateProfileVM
     [RegularExpression(@"^01\d-\d{7,8}$", ErrorMessage = "Format: 01x-xxxxxxx")]
     public string? PhoneNumber { get; set; }
 
+    [DisplayName("SMS OTP")]
+    public string? OtpCode { get; set; }
+
     // IC format: 020512-10-1234
     [RegularExpression(@"^\d{6}-\d{2}-\d{4}$", ErrorMessage = "Format: xxxxxx-xx-xxxx")]
     public string? IC { get; set; }

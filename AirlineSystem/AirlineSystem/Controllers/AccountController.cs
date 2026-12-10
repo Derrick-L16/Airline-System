@@ -282,7 +282,12 @@ public class AccountController(DB db,
             });
             db.SaveChanges();
 
-            TempData["Info"] = "Register successfully. Please login.";
+            var loginUrl = Url.Action("Login", "Account", null, Request.Scheme);
+            var (sent, _) = await hp.SendWelcomeEmailAsync(vm.Email, vm.Name, loginUrl);
+
+            TempData["Info"] = sent
+                ? "Register successfully. A welcome email has been sent. Please login."
+                : "Register successfully. Please login.";
             return RedirectToAction("Login");
         }
 
@@ -401,15 +406,38 @@ public class AccountController(DB db,
             vm.IC = m.IC;
             vm.PassportNo = m.PassportNo;
             vm.PassportExpiry = m.PassportExpiry;
+            ViewBag.OriginalPhone = m.PhoneNumber;
         }
 
         return View(vm);
     }
 
+    // POST: Account/SendUpdatePhoneOtp
+    [Authorize(Roles = "Member")]
+    [HttpPost]
+    public async Task<IActionResult> SendUpdatePhoneOtp(string phoneNumber)
+    {
+        var m = db.Members.FirstOrDefault(m => m.Email == User.Identity!.Name);
+        if (m == null) return Json(new { success = false, message = "Account not found." });
+
+        if (m.PhoneNumber == phoneNumber)
+        {
+            return Json(new { success = false, message = "This is already your current phone number." });
+        }
+
+        if (db.Members.Any(x => x.PhoneNumber == phoneNumber && x.Id != m.Id))
+        {
+            return Json(new { success = false, message = "Phone number has been registered." });
+        }
+
+        bool sent = await hp.SendOTP(phoneNumber);
+        return Json(new { success = sent, message = sent ? "OTP sent!" : "Failed to send SMS." });
+    }
+
     // POST: Account/UpdateProfile
     [Authorize]
     [HttpPost]
-    public IActionResult UpdateProfile(UpdateProfileVM vm)
+    public async Task<IActionResult> UpdateProfile(UpdateProfileVM vm)
     {
         // Get user (admin or member) record based on email (PK)
         var u = db.Users.FirstOrDefault(u => u.Email == User.Identity!.Name);
@@ -417,9 +445,26 @@ public class AccountController(DB db,
 
         if (u is Member m)
         {
+            ViewBag.OriginalPhone = m.PhoneNumber;
+
             if (string.IsNullOrWhiteSpace(vm.PhoneNumber))
             {
                 ModelState.AddModelError("PhoneNumber", "The Phone Number field is required.");
+            }
+            else if (vm.PhoneNumber != m.PhoneNumber)
+            {
+                if (db.Members.Any(x => x.PhoneNumber == vm.PhoneNumber && x.Id != m.Id))
+                {
+                    ModelState.AddModelError("PhoneNumber", "Phone number has been registered.");
+                }
+                else if (string.IsNullOrWhiteSpace(vm.OtpCode))
+                {
+                    ModelState.AddModelError("OtpCode", "Please enter the SMS OTP to verify your new phone number.");
+                }
+                else if (!await hp.CheckOTP(vm.PhoneNumber, vm.OtpCode))
+                {
+                    ModelState.AddModelError("OtpCode", "Invalid or expired OTP.");
+                }
             }
 
             if (vm.Photo != null)
