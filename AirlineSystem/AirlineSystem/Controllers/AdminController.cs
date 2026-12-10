@@ -507,6 +507,7 @@ public class AdminController(DB db, Helper hp) : Controller
 
         flight.DepartureAirportId = vm.DepartureAirportId;
         flight.ArrivalAirportId = vm.ArrivalAirportId;
+        flight.FlightCompanyId = vm.FlightCompanyId;
         flight.DepartureTime = vm.DepartureDateTime!.Value;
         flight.ArrivalTime = vm.ArrivalDateTime!.Value;
         flight.BasePrice = vm.BasePrice;
@@ -641,6 +642,30 @@ public class AdminController(DB db, Helper hp) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin")]
+    public IActionResult DeleteAirport(int airportId)
+    {
+        var airport = db.Airports.Find(airportId);
+        if (airport is null)
+        {
+            TempData["Info"] = "That airport no longer exists.";
+            return RedirectToAction(nameof(AirportsList));
+        }
+
+        if (db.Flights.Any(f => f.DepartureAirportId == airportId || f.ArrivalAirportId == airportId))
+        {
+            TempData["Info"] = $"{airport.AirportName} cannot be deleted because it is used by an existing flight.";
+            return RedirectToAction(nameof(AirportsList));
+        }
+
+        db.Airports.Remove(airport);
+        db.SaveChanges();
+        TempData["Info"] = $"{airport.AirportName} has been deleted.";
+        return RedirectToAction(nameof(AirportsList));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
     public IActionResult BulkFlights(CreateFlightVM vm)
     {
         var rows = (vm.BatchRows ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -722,7 +747,7 @@ public class AdminController(DB db, Helper hp) : Controller
         {
             FlightId = flight.FlightId,
             FlightNumber = flight.FlightNumber,
-            FlightCompanyName = flight.FlightCompany.CompanyName,
+            FlightCompanyId = flight.FlightCompanyId,
             DepartureCountryId = flight.DepartureAirport.CountryId,
             DepartureAirportId = flight.DepartureAirportId,
             DestinationCountryId = flight.ArrivalAirport.CountryId,
@@ -741,6 +766,7 @@ public class AdminController(DB db, Helper hp) : Controller
             .Select(c => new CountryOptionVM(c.CountryId, c.CountryName, c.CountryCode)).ToList();
         vm.Airports = db.Airports.OrderBy(a => a.AirportName)
             .Select(a => new AirportOptionVM(a.AirportId, a.AirportName, a.CountryId)).ToList();
+        vm.FlightCompanies = db.FlightCompanies.OrderBy(company => company.CompanyName).ToList();
     }
 
     private void ValidateAdminFlight(AdminFlightDetailVM vm)
@@ -751,6 +777,8 @@ public class AdminController(DB db, Helper hp) : Controller
             ModelState.AddModelError(nameof(vm.ArrivalDateTime), "Arrival date and time must be after the travel date and time.");
         if (vm.DepartureCountryId > 0 && vm.DepartureCountryId == vm.DestinationCountryId)
             ModelState.AddModelError(nameof(vm.DestinationCountryId), "Departure country and Destination country cannot be the same.");
+        if (!db.FlightCompanies.Any(company => company.FlightCompanyId == vm.FlightCompanyId))
+            ModelState.AddModelError(nameof(vm.FlightCompanyId), "Select a valid flight company.");
         if (!db.Airports.Any(a => a.AirportId == vm.DepartureAirportId && a.CountryId == vm.DepartureCountryId))
             ModelState.AddModelError(nameof(vm.DepartureAirportId), "Select an airport in the departure country.");
         if (!db.Airports.Any(a => a.AirportId == vm.ArrivalAirportId && a.CountryId == vm.DestinationCountryId))

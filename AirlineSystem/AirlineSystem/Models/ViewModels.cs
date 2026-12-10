@@ -278,8 +278,9 @@ public class AdminFlightDetailVM
     [DisplayName("Flight Number")]
     public string FlightNumber { get; set; } = "";
 
+    [Range(1, int.MaxValue, ErrorMessage = "Select a flight company.")]
     [DisplayName("Flight Company")]
-    public string FlightCompanyName { get; set; } = "";
+    public int FlightCompanyId { get; set; }
 
     [Range(1, int.MaxValue, ErrorMessage = "Select a departure country.")]
     [DisplayName("Departure Country")]
@@ -313,6 +314,7 @@ public class AdminFlightDetailVM
 
     public List<CountryOptionVM> Countries { get; set; } = [];
     public List<AirportOptionVM> Airports { get; set; } = [];
+    public List<FlightCompany> FlightCompanies { get; set; } = [];
 }
 
 public class FlightSearchVM

@@ -115,6 +115,7 @@
         async function loadFlightResults(page = 1) {
             searchRequest?.abort();
             searchRequest = new AbortController();
+            const scrollPosition = { left: window.scrollX, top: window.scrollY };
 
             const query = new URLSearchParams({
                 page: page.toString(),
@@ -129,6 +130,7 @@
                 const response = await fetch(`${flightFilter.action}?${query}`, { signal: searchRequest.signal });
                 if (!response.ok) throw new Error('Search request failed');
                 flightResults.innerHTML = await response.text();
+                requestAnimationFrame(() => window.scrollTo(scrollPosition.left, scrollPosition.top));
                 query.delete('partial');
                 history.replaceState(null, '', `${flightFilter.action}?${query}`);
             } catch (error) {

@@ -30,6 +30,7 @@
                 @foreach (var country in Model.Countries) { <option value="@country.CountryId">@country.CountryName (@country.CountryCode)</option> }
             </select>
             <span asp-validation-for="DestinationCountryId" class="text-danger"></span>
+            <span id="matching-search-country-error" class="field-validation-error" hidden></span>
         </div>
         <div class="flight-search-field">
             <label asp-for="DestinationAirportId"></label>
@@ -68,7 +69,7 @@
         .flight-search-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; }
         .flight-search-field { min-width: 0; }
         .flight-search-field label { margin-top: 0; }
-        .flight-search-field .text-danger { display: block; margin-top: 5px; font-size: 12px; }
+        .flight-search-field .text-danger, .flight-search-field .field-validation-error { display: block; margin-top: 5px; font-size: 12px; }
         .flight-search-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
         @@media (max-width: 700px) { .flight-search-fields { grid-template-columns: 1fr; } }
     </style>
@@ -89,6 +90,31 @@
             countrySelect.addEventListener('change', filterAirports);
             filterAirports();
         });
+
+        const flightSearchForm = document.querySelector('.flight-search-form');
+        const departureCountry = document.getElementById('DepartureCountryId');
+        const destinationCountry = document.getElementById('DestinationCountryId');
+        const matchingSearchCountryError = document.getElementById('matching-search-country-error');
+
+        function validateSearchCountries() {
+            const sameCountry = departureCountry.value && departureCountry.value === destinationCountry.value;
+            const message = 'Departure country and Destination Country cannot be the same.';
+            departureCountry.setCustomValidity(sameCountry ? message : '');
+            destinationCountry.setCustomValidity(sameCountry ? message : '');
+            matchingSearchCountryError.textContent = sameCountry ? message : '';
+            matchingSearchCountryError.hidden = !sameCountry;
+            return !sameCountry;
+        }
+
+        departureCountry.addEventListener('change', validateSearchCountries);
+        destinationCountry.addEventListener('change', validateSearchCountries);
+        flightSearchForm.addEventListener('submit', event => {
+            if (!validateSearchCountries()) {
+                event.preventDefault();
+                destinationCountry.focus();
+            }
+        });
+        validateSearchCountries();
 
         const flightTravelDate = document.getElementById('TravelDate');
         if (flightTravelDate) {
