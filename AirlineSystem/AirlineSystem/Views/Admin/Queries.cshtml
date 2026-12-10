@@ -25,7 +25,10 @@
                     var isSelected = Model.SelectedMemberId == t.MemberId;
                     <div class="thread-item @(isSelected ? "active" : "")" 
                          id="thread-@t.MemberId" 
-                         onclick="selectThread(@t.MemberId, '@Html.Raw(t.MemberName.Replace("'", "\\'"))', '@t.MemberEmail', '@t.PhotoURL')">
+                         data-member-id="@t.MemberId"
+                         data-member-name="@t.MemberName"
+                         data-member-email="@t.MemberEmail"
+                         data-photo-url="@t.PhotoURL">
                         <div class="avatar">
                             @if (!string.IsNullOrEmpty(t.PhotoURL))
                             {
@@ -41,7 +44,7 @@
                                 <span class="name">@t.MemberName</span>
                                 <span class="time" id="time-@t.MemberId">@t.LastSentAt.ToString("g")</span>
                             </div>
-                            <div class="thread-preview" id="preview-@t.MemberId">
+                            <div class="thread-preview" id="preview-@t.MemberId" title="@t.LastMessage">
                                 @(t.LastFromAdmin ? "You: " : "")@t.LastMessage
                             </div>
                             <div class="thread-status">
@@ -62,7 +65,7 @@
             @if (Model.SelectedMember != null)
             {
                 <div class="member-header-info">
-                    <div class="avatar">
+                    <div class="avatar" id="activeAvatarContainer">
                         @if (!string.IsNullOrEmpty(Model.SelectedMember.PhotoURL))
                         {
                             <img src="/photos/@Model.SelectedMember.PhotoURL" id="activeAvatar" />
@@ -130,7 +133,9 @@
     .queries-layout {
         display: grid;
         grid-template-columns: 340px 1fr;
+        grid-template-rows: minmax(0, 1fr);
         height: 650px;
+        min-height: 0;
         background: #fff;
         border: 1px solid #e2e8f0;
         border-radius: 16px;
@@ -146,6 +151,7 @@
         border-right: 1px solid #eef2f7;
         display: flex;
         flex-direction: column;
+        min-height: 0;
     }
     .panel-header {
         padding: 15px 18px;
@@ -172,7 +178,9 @@
     }
     .threads-list {
         flex: 1;
+        min-height: 0;
         overflow-y: auto;
+        overscroll-behavior: contain;
     }
     .thread-item {
         display: flex;
@@ -226,10 +234,13 @@
     .thread-preview {
         font-size: 13px;
         color: #64748b;
-        white-space: nowrap;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
         text-overflow: ellipsis;
         margin-top: 3px;
+        line-height: 1.35;
     }
     .thread-status {
         margin-top: 5px;
@@ -264,6 +275,8 @@
         display: flex;
         flex-direction: column;
         background: #fff;
+        min-width: 0;
+        min-height: 0;
     }
     .chat-header {
         padding: 14px 22px;
@@ -272,6 +285,7 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-shrink: 0;
     }
     .member-header-info {
         display: flex;
@@ -307,8 +321,11 @@
     }
     .messages-container {
         flex: 1;
+        min-height: 0;
+        min-width: 0;
         padding: 22px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         background: #f8fafc;
         display: flex;
         flex-direction: column;
@@ -369,6 +386,7 @@
         display: flex;
         gap: 12px;
         align-items: center;
+        flex-shrink: 0;
     }
     .reply-bar input {
         flex: 1;
@@ -432,7 +450,7 @@
 
             // If currently viewing this member's chat, append the message directly
             if (currentMemberId === msg.memberId) {
-                appendBubble(msg.message, msg.senderName, msg.sentAt, false);
+                appendBubble(msg.message, msg.senderName, msg.sentAt, false, msg.id);
             }
         });
 
@@ -442,18 +460,33 @@
 
             // If currently viewing this member's chat, append the reply bubble
             if (currentMemberId === msg.memberId) {
-                appendBubble(msg.message, msg.senderName + " (Admin)", msg.sentAt, true);
+                appendBubble(msg.message, msg.senderName + " (Admin)", msg.sentAt, true, msg.id);
             }
         });
 
-        connection.start().then(function () {
+        let connectionStartPromise = connection.start().then(function () {
             console.log("Admin connected to SignalR ChatHub (Admins Group)");
         }).catch(function (err) {
             console.error("SignalR Connection Error: ", err.toString());
         });
 
+        async function ensureConnection() {
+            if (connection.state === signalR.HubConnectionState.Connected) return;
+            if (connection.state === signalR.HubConnectionState.Disconnected) {
+                if (connectionStartPromise) await connectionStartPromise;
+                if (connection.state === signalR.HubConnectionState.Disconnected) {
+                    connectionStartPromise = connection.start();
+                    await connectionStartPromise;
+                }
+            }
+            if (connection.state !== signalR.HubConnectionState.Connected) {
+                throw new Error("The support connection is reconnecting. Please try again shortly.");
+            }
+        }
+
         // 4. Append message bubble to active chat window
-        function appendBubble(text, sender, time, isAdmin) {
+        function appendBubble(text, sender, time, isAdmin, messageId) {
+            if (messageId && messagesBox.querySelector('[data-message-id="' + messageId + '"]')) return;
             const noSel = document.getElementById("noSelectionMsg");
             if (noSel) noSel.remove();
             const noMsg = document.getElementById("noMessagesMsg");
@@ -461,6 +494,7 @@
 
             const row = document.createElement("div");
             row.className = "msg-row " + (isAdmin ? "admin-side" : "member-side");
+            if (messageId) row.dataset.messageId = messageId;
 
             const bubble = document.createElement("div");
             bubble.className = "msg-bubble " + (isAdmin ? "bubble-admin" : "bubble-member");
@@ -491,7 +525,10 @@
                 if (timeEl) timeEl.textContent = sentAt;
 
                 const prevEl = document.getElementById("preview-" + memberId);
-                if (prevEl) prevEl.textContent = previewText;
+                if (prevEl) {
+                    prevEl.textContent = previewText;
+                    prevEl.title = previewText;
+                }
 
                 const pillEl = document.getElementById("pill-" + memberId);
                 if (pillEl) {
@@ -508,7 +545,35 @@
         }
 
         // 6. Select a thread when clicked
+        function renderMessages(messages) {
+            messagesBox.innerHTML = "";
+            if (!messages || messages.length === 0) {
+                messagesBox.innerHTML = '<div class="no-selection" id="noMessagesMsg"><b>No messages in this conversation yet.</b></div>';
+            } else {
+                messages.forEach(function (m) {
+                    appendBubble(m.message, m.isFromAdmin ? m.senderName + " (Admin)" : m.senderName, m.sentAt, m.isFromAdmin, m.id);
+                });
+            }
+            scrollToBottom();
+        }
+
+        function loadMessages(memberId, focusReply) {
+            return fetch("/Admin/GetMessages?memberId=" + memberId)
+                .then(res => {
+                    if (!res.ok) throw new Error("Unable to reload this conversation.");
+                    return res.json();
+                })
+                .then(data => {
+                    if (Number(currentMemberId) !== Number(memberId)) return;
+                    document.getElementById("activeMemberName").textContent = data.memberName;
+                    document.getElementById("activeMemberEmail").textContent = data.memberEmail;
+                    renderMessages(data.messages);
+                    if (focusReply) replyInput.focus();
+                });
+        }
+
         function selectThread(memberId, memberName, memberEmail, photoURL) {
+            memberId = Number(memberId);
             currentMemberId = memberId;
 
             // Highlight in sidebar
@@ -519,28 +584,45 @@
             // Update header
             document.getElementById("activeMemberName").textContent = memberName;
             document.getElementById("activeMemberEmail").textContent = memberEmail;
+            const memberHeader = document.querySelector(".member-header-info");
+            let avatar = document.getElementById("activeAvatarContainer");
+            if (!avatar) {
+                avatar = document.createElement("div");
+                avatar.className = "avatar";
+                avatar.id = "activeAvatarContainer";
+                memberHeader.prepend(avatar);
+            }
+            avatar.replaceChildren();
+            if (photoURL) {
+                const image = document.createElement("img");
+                image.src = "/photos/" + encodeURIComponent(photoURL);
+                image.alt = memberName;
+                avatar.appendChild(image);
+            } else {
+                const fallback = document.createElement("div");
+                fallback.className = "avatar-fallback";
+                fallback.textContent = memberName.charAt(0).toUpperCase();
+                avatar.appendChild(fallback);
+            }
             replyBar.style.display = "flex";
 
-            // Fetch messages via AJAX
-            fetch("/Admin/GetMessages?memberId=" + memberId)
-                .then(res => res.json())
-                .then(data => {
-                    messagesBox.innerHTML = "";
-                    if (!data.messages || data.messages.length === 0) {
-                        messagesBox.innerHTML = '<div class="no-selection" id="noMessagesMsg"><b>No messages in this conversation yet.</b></div>';
-                    } else {
-                        data.messages.forEach(m => {
-                            appendBubble(m.message, m.isFromAdmin ? m.senderName + " (Admin)" : m.senderName, m.sentAt, m.isFromAdmin);
-                        });
-                    }
-                    scrollToBottom();
-                    replyInput.focus();
-                })
-                .catch(err => console.error("Error fetching messages:", err));
+            loadMessages(memberId, true).catch(err => console.error("Error fetching messages:", err));
         }
 
-        // 7. Send Admin Reply
-        function sendReply() {
+        async function sendMessageToMember(memberId, text) {
+            await ensureConnection();
+            const sentMessage = await connection.invoke("SendReplyToMember", memberId, text);
+            if (!sentMessage) throw new Error("The reply was not saved. Please try again.");
+
+            updateOrAddThread(sentMessage.memberId, sentMessage.senderName, sentMessage.message, sentMessage.sentAt, true);
+            if (currentMemberId === memberId) {
+                appendBubble(sentMessage.message, sentMessage.senderName + " (Admin)", sentMessage.sentAt, true, sentMessage.id);
+                await loadMessages(memberId, false);
+            }
+        }
+
+        // 7. Send Admin Reply from the open conversation.
+        async function sendReply() {
             if (!currentMemberId) {
                 alert("Please select a customer thread first.");
                 return;
@@ -549,13 +631,17 @@
             const text = replyInput.value.trim();
             if (!text) return;
 
-            connection.invoke("SendReplyToMember", currentMemberId, text).then(function () {
+            sendBtn.disabled = true;
+            try {
+                await sendMessageToMember(currentMemberId, text);
                 replyInput.value = "";
                 replyInput.focus();
-            }).catch(function (err) {
-                console.error("Reply Error: ", err.toString());
-                alert("Failed to send reply: " + err.toString());
-            });
+            } catch (err) {
+                console.error("Reply Error:", err);
+                alert("Failed to send reply: " + err.message);
+            } finally {
+                sendBtn.disabled = false;
+            }
         }
 
         sendBtn.addEventListener("click", sendReply);
@@ -564,6 +650,18 @@
                 e.preventDefault();
                 sendReply();
             }
+        });
+
+        threadsList.addEventListener("click", function (e) {
+            const thread = e.target.closest(".thread-item");
+            if (!thread) return;
+
+            selectThread(
+                thread.dataset.memberId,
+                thread.dataset.memberName,
+                thread.dataset.memberEmail,
+                thread.dataset.photoUrl
+            );
         });
 
         function escapeHtml(text) {

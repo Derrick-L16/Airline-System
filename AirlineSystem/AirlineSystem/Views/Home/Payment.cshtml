@@ -32,13 +32,13 @@
                     <span>Tickets (@Model.Pax pax):</span>
                     <strong style="color: #1e293b;">RM @Model.TotalFlightFare.ToString("N2")</strong>
                 </div>
-                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                    <span>Meal Add-on:</span>
-                    <span style="color: #ff6b9d; font-weight: 600;">@Model.SelectedMealName</span>
-                </div>
                 <div style="display: flex; justify-content: space-between;">
                     <span>Meal total:</span>
                     <strong style="color: #1e293b;">RM @Model.TotalMealFare.ToString("N2")</strong>
+                </div>
+                <div id="voucherDiscountSummary" style="display: none; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0;">
+                    <span>Voucher discount:</span>
+                    <strong id="voucherDiscountAmount" style="color: #16a34a;">- RM 0.00</strong>
                 </div>
             </div>
         </div>
@@ -144,15 +144,21 @@
         const voucherSelect = document.getElementById('voucherId');
         const originalAmount = @Model.GrandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture);
         const amountLabel = document.getElementById('amountToPay');
+        const voucherDiscountSummary = document.getElementById('voucherDiscountSummary');
+        const voucherDiscountAmount = document.getElementById('voucherDiscountAmount');
         const payButtonLabel = payBtn.querySelector('span');
 
         function updateVoucherTotal() {
-            const discount = Number(voucherSelect.selectedOptions[0]?.dataset.discount || 0);
+            const voucherValue = Number(voucherSelect.selectedOptions[0]?.dataset.discount || 0);
+            const discount = Math.min(originalAmount, Math.max(0, voucherValue));
             const total = Math.max(0, originalAmount - discount);
+            voucherDiscountSummary.style.display = discount > 0 ? 'flex' : 'none';
+            voucherDiscountAmount.textContent = '- RM ' + discount.toFixed(2);
             amountLabel.textContent = 'RM ' + total.toFixed(2);
             payButtonLabel.textContent = '🔒 Pay RM ' + total.toFixed(2);
         }
         voucherSelect.addEventListener('change', updateVoucherTotal);
+        updateVoucherTotal();
 
         // Format Card Number with spaces every 4 digits
         cardNum.addEventListener('input', function(e) {

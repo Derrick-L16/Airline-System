@@ -31,6 +31,8 @@
     var startPage = Math.Max(1, Model.Page - 2);
     var endPage = Math.Min(Model.PageCount, startPage + 4);
     startPage = Math.Max(1, endPage - 4);
+    var hasCancellableBookings = Model.Bookings.Any(booking => booking.BookingStatus == "Confirmed");
+    var tableColumnCount = Model.IsAdmin ? 9 : 8;
 }
 
 <div class="booking-results-meta" data-sort-by="@Model.SortBy" data-sort-direction="@Model.SortDirection">
@@ -38,10 +40,32 @@
     <span>Page <strong>@Model.Page</strong> of <strong>@Model.PageCount</strong></span>
 </div>
 
+@if (hasCancellableBookings)
+{
+    <form id="batch-cancel-bookings" class="booking-batch-actions" asp-controller="@controller" asp-action="CancelBookings" method="post" onsubmit="return confirm('Cancel the selected bookings? Their seats will be released.');">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="searchReference" value="@Model.SearchReference" />
+        <input type="hidden" name="statusFilter" value="@Model.StatusFilter" />
+        <input type="hidden" name="sortBy" value="@Model.SortBy" />
+        <input type="hidden" name="sortDirection" value="@Model.SortDirection" />
+        <input type="hidden" name="page" value="@Model.Page" />
+        <span>Select confirmed bookings on this page to cancel them together.</span>
+        <button type="submit" class="booking-batch-cancel-button" disabled>
+            Cancel selected (<span class="selected-booking-count">0</span>)
+        </button>
+    </form>
+}
+
 <div class="booking-results-table-wrap">
     <table class="booking-results-table">
         <thead>
             <tr>
+                <th class="booking-select-column">
+                    @if (hasCancellableBookings)
+                    {
+                        <input type="checkbox" class="booking-select-all" aria-label="Select all confirmed bookings on this page" />
+                    }
+                </th>
                 <th><a data-booking-results href="@SortUrl("Reference")">Booking Reference@(SortMarker("Reference"))</a></th>
                 @if (Model.IsAdmin)
                 {
@@ -59,7 +83,7 @@
             @if (Model.Bookings.Count == 0)
             {
                 <tr>
-                    <td colspan="@(Model.IsAdmin ? 8 : 7)" class="booking-empty">
+                    <td colspan="@tableColumnCount" class="booking-empty">
                         No bookings match your search.
                     </td>
                 </tr>
@@ -67,6 +91,12 @@
             @foreach (var booking in Model.Bookings)
             {
                 <tr>
+                    <td class="booking-select-column">
+                        @if (booking.BookingStatus == "Confirmed")
+                        {
+                            <input type="checkbox" class="booking-select" name="bookingIds" value="@booking.BookingId" form="batch-cancel-bookings" aria-label="Select booking @booking.BookingReference for cancellation" />
+                        }
+                    </td>
                     <td><strong class="booking-ref-code">@booking.BookingReference</strong></td>
                     @if (Model.IsAdmin)
                     {

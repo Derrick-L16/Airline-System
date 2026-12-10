@@ -24,9 +24,22 @@ $(function () {
         }).done(function (html) {
             $results.html(html);
             syncSortInputs();
+            syncBatchCancelState();
         }).always(function () {
             $results.removeClass('is-loading');
         });
+    }
+
+    function syncBatchCancelState() {
+        const $checks = $results.find('.booking-select');
+        const checkedCount = $checks.filter(':checked').length;
+        const $selectAll = $results.find('.booking-select-all');
+        $results.find('.booking-batch-cancel-button')
+            .prop('disabled', checkedCount === 0)
+            .find('.selected-booking-count').text(checkedCount);
+        $selectAll
+            .prop('checked', $checks.length > 0 && checkedCount === $checks.length)
+            .prop('indeterminate', checkedCount > 0 && checkedCount < $checks.length);
     }
 
     $form.on('submit', function (event) {
@@ -55,4 +68,13 @@ $(function () {
         event.preventDefault();
         refreshResults($(this).attr('href'), {});
     });
+
+    $(document).on('change', '#booking-results .booking-select-all', function () {
+        $results.find('.booking-select').prop('checked', this.checked);
+        syncBatchCancelState();
+    });
+
+    $(document).on('change', '#booking-results .booking-select', syncBatchCancelState);
+
+    syncBatchCancelState();
 });

@@ -75,15 +75,18 @@ public class ChatHub(DB db) : Hub
     }
 
     // Admin replies to a specific member
-    public async Task SendReplyToMember(int memberId, string message)
+    public async Task<object?> SendReplyToMember(int memberId, string message)
     {
-        if (string.IsNullOrWhiteSpace(message)) return;
+        if (string.IsNullOrWhiteSpace(message)) return null;
 
         var user = Context.User;
         if (user == null || !user.Identity!.IsAuthenticated || !user.IsInRole("Admin"))
         {
-            return;
+            return null;
         }
+
+        if (!db.Members.Any(member => member.Id == memberId))
+            return null;
 
         var adminIdStr = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         int.TryParse(adminIdStr, out int adminId);
@@ -120,5 +123,6 @@ public class ChatHub(DB db) : Hub
 
         // Send to all Admins so everyone sees the updated conversation
         await Clients.Group("Admins").SendAsync("ReceiveAdminReply", payload);
+        return payload;
     }
 }

@@ -49,6 +49,7 @@ public class AdminController(DB db, Helper hp) : Controller
             var lastMsg = db.ChatMessages
                 .Where(c => c.MemberId == m.Id)
                 .OrderByDescending(c => c.SentAt)
+                .ThenByDescending(c => c.Id)
                 .FirstOrDefault();
 
             if (lastMsg != null)
@@ -87,6 +88,7 @@ public class AdminController(DB db, Helper hp) : Controller
             vm.Messages = db.ChatMessages
                 .Where(c => c.MemberId == selectedId.Value)
                 .OrderBy(c => c.SentAt)
+                .ThenBy(c => c.Id)
                 .ToList();
         }
 
@@ -102,6 +104,7 @@ public class AdminController(DB db, Helper hp) : Controller
         var messages = db.ChatMessages
             .Where(m => m.MemberId == memberId)
             .OrderBy(m => m.SentAt)
+            .ThenBy(m => m.Id)
             .Select(m => new
             {
                 id = m.Id,
@@ -453,6 +456,68 @@ public class AdminController(DB db, Helper hp) : Controller
         return Request.IsAjax()
             ? PartialView("_BookingListResults", vm)
             : View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> CancelBookings(
+        int[]? bookingIds,
+        string? searchReference,
+        string? statusFilter,
+        string? sortBy,
+        string? sortDirection,
+        int page = 1)
+    {
+        var selectedIds = (bookingIds ?? []).Where(id => id > 0).Distinct().ToList();
+        if (selectedIds.Count == 0)
+        {
+            TempData["Info"] = "Select at least one confirmed booking to cancel.";
+            return RedirectToAction(nameof(Bookings), new { searchReference, statusFilter, sortBy, sortDirection, page });
+        }
+
+        var bookings = db.Bookings
+            .Include(b => b.BookingPassengers)
+            .Include(b => b.Member)
+            .Where(b => selectedIds.Contains(b.BookingId) && b.BookingStatus != "Cancelled")
+            .ToList();
+
+        if (bookings.Count == 0)
+        {
+            TempData["Info"] = "No active bookings were selected for cancellation.";
+            return RedirectToAction(nameof(Bookings), new { searchReference, statusFilter, sortBy, sortDirection, page });
+        }
+
+        var bookingIdsToCancel = bookings.Select(b => b.BookingId).ToHashSet();
+        var seatIds = bookings.SelectMany(b => b.BookingPassengers).Select(bp => bp.SeatId).Distinct().ToList();
+        using var transaction = db.Database.BeginTransaction();
+        foreach (var booking in bookings)
+            booking.BookingStatus = "Cancelled";
+
+        var seatsStillInUse = db.BookingPassengers
+            .Where(bp => seatIds.Contains(bp.SeatId)
+                && !bookingIdsToCancel.Contains(bp.BookingId)
+                && bp.Booking.BookingStatus != "Cancelled")
+            .Select(bp => bp.SeatId)
+            .Distinct()
+            .ToHashSet();
+
+        var seats = db.Seats.Where(s => seatIds.Contains(s.SeatId)).ToList();
+        foreach (var seat in seats)
+            seat.SeatAvailability = !seatsStillInUse.Contains(seat.SeatId);
+
+        db.SaveChanges();
+        transaction.Commit();
+
+        var memberPhoneNumbers = bookings
+            .Select(b => b.Member?.PhoneNumber)
+            .Where(phone => !string.IsNullOrWhiteSpace(phone))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        foreach (var phoneNumber in memberPhoneNumbers)
+            await hp.SendBookingSmsAsync(phoneNumber, "sms_feedback_surveys");
+
+        TempData["Info"] = $"{bookings.Count} booking(s) cancelled successfully.";
+        return RedirectToAction(nameof(Bookings), new { searchReference, statusFilter, sortBy, sortDirection, page });
     }
 
     [HttpGet]

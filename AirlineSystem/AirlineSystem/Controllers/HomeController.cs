@@ -147,7 +147,7 @@ public class HomeController(DB db,
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Member")]
-    public IActionResult CancelBooking(int bookingId)
+    public async Task<IActionResult> CancelBooking(int bookingId)
     {
         var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(memberIdStr, out var memberId))
@@ -181,8 +181,73 @@ public class HomeController(DB db,
             seat.SeatAvailability = !seatsStillInUse.Contains(seat.SeatId);
 
         db.SaveChanges();
+        await hp.SendBookingSmsAsync(db.Members.Find(memberId)?.PhoneNumber, "sms_feedback_surveys");
         TempData["Info"] = $"Booking {booking.BookingReference} has been cancelled.";
         return RedirectToAction(nameof(Orders));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Member")]
+    public async Task<IActionResult> CancelBookings(
+        int[]? bookingIds,
+        string? searchReference,
+        string? statusFilter,
+        string? sortBy,
+        string? sortDirection,
+        int page = 1)
+    {
+        var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(memberIdStr, out var memberId))
+            return RedirectToAction("Login", "Account");
+
+        var selectedIds = (bookingIds ?? []).Where(id => id > 0).Distinct().ToList();
+        if (selectedIds.Count == 0)
+        {
+            TempData["Info"] = "Select at least one confirmed booking to cancel.";
+            return RedirectToAction(nameof(Orders), new { searchReference, statusFilter, sortBy, sortDirection, page });
+        }
+
+        var bookings = db.Bookings
+            .Include(b => b.BookingPassengers)
+            .Where(b => selectedIds.Contains(b.BookingId)
+                && b.MemberId == memberId
+                && b.BookingStatus != "Cancelled")
+            .ToList();
+
+        if (bookings.Count == 0)
+        {
+            TempData["Info"] = "No active bookings were selected for cancellation.";
+            return RedirectToAction(nameof(Orders), new { searchReference, statusFilter, sortBy, sortDirection, page });
+        }
+
+        var bookingIdsToCancel = bookings.Select(b => b.BookingId).ToHashSet();
+        var seatIds = bookings.SelectMany(b => b.BookingPassengers).Select(bp => bp.SeatId).Distinct().ToList();
+        using var transaction = db.Database.BeginTransaction();
+        foreach (var booking in bookings)
+            booking.BookingStatus = "Cancelled";
+
+        var seatsStillInUse = db.BookingPassengers
+            .Where(bp => seatIds.Contains(bp.SeatId)
+                && !bookingIdsToCancel.Contains(bp.BookingId)
+                && bp.Booking.BookingStatus != "Cancelled")
+            .Select(bp => bp.SeatId)
+            .Distinct()
+            .ToHashSet();
+
+        var seats = db.Seats.Where(s => seatIds.Contains(s.SeatId)).ToList();
+        foreach (var seat in seats)
+            seat.SeatAvailability = !seatsStillInUse.Contains(seat.SeatId);
+
+        db.SaveChanges();
+        transaction.Commit();
+
+        var memberPhone = db.Members.Where(m => m.Id == memberId).Select(m => m.PhoneNumber).FirstOrDefault();
+        if (bookings.Count > 0)
+            await hp.SendBookingSmsAsync(memberPhone, "sms_feedback_surveys");
+
+        TempData["Info"] = $"{bookings.Count} booking(s) cancelled successfully.";
+        return RedirectToAction(nameof(Orders), new { searchReference, statusFilter, sortBy, sortDirection, page });
     }
 
     [Authorize(Roles = "Member")]
@@ -376,7 +441,7 @@ public class HomeController(DB db,
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Member")]
-    public IActionResult ProcessPayment(int flightId, int pax, string selectedSeatIds, int? selectedMealId, decimal grandTotal, int? voucherId)
+    public async Task<IActionResult> ProcessPayment(int flightId, int pax, string selectedSeatIds, int? selectedMealId, decimal grandTotal, int? voucherId)
     {
         var memberIdStr = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(memberIdStr, out var memberId))
@@ -533,6 +598,8 @@ public class HomeController(DB db,
         }
 
         db.SaveChanges();
+
+        await hp.SendBookingSmsAsync(member?.PhoneNumber, "sms_order_confirmation");
 
         TempData["Info"] = $"Booking #{booking.BookingReference} confirmed successfully! You earned {earnedPoints} reward points!";
         TempData["EarnedPoints"] = earnedPoints;

@@ -169,6 +169,33 @@ public class Helper(IWebHostEnvironment en,
         return toPhoneNumber;
     }
 
+    public async Task<bool> SendBookingSmsAsync(string? toPhoneNumber, string trialTemplateId)
+    {
+        var accountSid = config["Twilio:AccountSid"];
+        var authToken = config["Twilio:AuthToken"];
+        var fromPhoneNumber = config["Twilio:FromPhoneNumber"];
+        if (string.IsNullOrWhiteSpace(toPhoneNumber)
+            || string.IsNullOrWhiteSpace(accountSid)
+            || string.IsNullOrWhiteSpace(authToken)
+            || string.IsNullOrWhiteSpace(fromPhoneNumber))
+            return false;
+
+        try
+        {
+            TwilioClient.Init(accountSid, authToken);
+            await MessageResource.CreateAsync(
+                body: trialTemplateId,
+                from: new PhoneNumber(fromPhoneNumber),
+                to: new PhoneNumber(FormatPhone(toPhoneNumber)));
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("TWILIO BOOKING SMS ERROR: " + ex.Message);
+            return false;
+        }
+    }
+
     public async Task<bool> SendOTP(string toPhoneNumber)
     {
         try
@@ -290,6 +317,11 @@ public class Helper(IWebHostEnvironment en,
         var logoPath = Path.Combine(en.WebRootPath, "images", "dreamejet-logo.png");
         var hasLogo = File.Exists(logoPath);
         var isCancelled = booking.BookingStatus == "Cancelled";
+        var bookingTotalBeforeDiscount = booking.BookingPassengers.Sum(bp => bp.PassengerFare);
+        var paymentAmount = booking.Payment?.Amount;
+        var voucherDiscount = paymentAmount.HasValue
+            ? Math.Max(0m, bookingTotalBeforeDiscount - paymentAmount.Value)
+            : 0m;
 
         var document = Document.Create(container =>
         {
@@ -435,6 +467,8 @@ public class Helper(IWebHostEnvironment en,
                         });
                         row.RelativeItem().AlignRight().Column(p =>
                         {
+                            if (voucherDiscount > 0)
+                                p.Item().AlignRight().PaddingBottom(3).Text($"Voucher discount: - RM {voucherDiscount:N2}").FontSize(9).Bold().FontColor("#16a34a");
                             p.Item().AlignRight().Text("TOTAL PAID").FontSize(8).Bold().FontColor("#64748b");
                             p.Item().AlignRight().PaddingTop(2).Text($"RM {(booking.Payment?.Amount ?? 0m):N2}").FontSize(18).Bold().FontColor("#3a8ef6");
                         });
@@ -495,6 +529,13 @@ public class Helper(IWebHostEnvironment en,
             var airline = WebUtility.HtmlEncode($"{booking.Flight.FlightCompany.CompanyName} {booking.Flight.FlightNumber}");
             var memberName = WebUtility.HtmlEncode(booking.Member?.Name ?? "Valued Member");
             var totalPaid = booking.Payment?.Amount ?? 0m;
+            var bookingTotalBeforeDiscount = booking.BookingPassengers.Sum(bp => bp.PassengerFare);
+            var voucherDiscount = booking.Payment != null
+                ? Math.Max(0m, bookingTotalBeforeDiscount - totalPaid)
+                : 0m;
+            var voucherDiscountLine = voucherDiscount > 0
+                ? $"<div style='margin-bottom: 5px; color: #16a34a; font-weight: bold;'>Voucher discount: - RM {voucherDiscount:N2}</div>"
+                : "";
 
             mail.Body = $@"
                 <div style='font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; color: #1e293b;'>
@@ -522,6 +563,7 @@ public class Helper(IWebHostEnvironment en,
                             <tbody>{passengerRows}</tbody>
                         </table>
                         <div style='background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 16px; text-align: right;'>
+                            {voucherDiscountLine}
                             <span style='font-size: 12px; color: #64748b; font-weight: bold;'>TOTAL PAID: </span>
                             <strong style='font-size: 18px; color: #3a8ef6;'>RM {totalPaid:N2}</strong>
                         </div>
