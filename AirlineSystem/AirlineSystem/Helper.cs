@@ -598,13 +598,6 @@ public class Helper(IWebHostEnvironment en,
                 ? $"<div style='margin-bottom: 5px; color: #16a34a; font-weight: bold;'>Voucher discount: - RM {voucherDiscount:N2}</div>"
                 : "";
 
-        var depAirport = WebUtility.HtmlEncode(booking.Flight.DepartureAirport.AirportName);
-        var arrAirport = WebUtility.HtmlEncode(booking.Flight.ArrivalAirport.AirportName);
-        var airline = WebUtility.HtmlEncode($"{booking.Flight.FlightCompany.CompanyName} {booking.Flight.FlightNumber}");
-        var memberName = WebUtility.HtmlEncode(booking.Member?.Name ?? "Valued Member");
-        var totalPaid = booking.Payment?.Amount ?? 0m;
-
-
         mail.Body = $@"
                 <div style='font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; color: #1e293b;'>
                     <div style='background: #3a8ef6; color: #ffffff; padding: 20px 24px;'>
